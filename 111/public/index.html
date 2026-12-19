@@ -479,16 +479,68 @@
     .toast.ok { border-color: var(--success); color: var(--success); }
     .toast.err { border-color: var(--danger); color: var(--danger); }
 
+    html, body { overflow-x: hidden; }
+    .site-shell { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .url-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+    .url-bar .form-input { flex: 1; min-width: 220px; }
+    .doc-header-row {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; margin-bottom: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .container { padding: 0 18px; }
+      .hero-row { align-items: flex-start; }
+    }
     @media (max-width: 920px) {
-      .split-grid, .compare-row, .samples-grid, .grid-2 { grid-template-columns: 1fr; }
+      .split-grid, .compare-row, .grid-2 { grid-template-columns: 1fr; }
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
       .pane-left, .compare-cell:first-child { border-right: none; border-bottom: 1px solid var(--border); }
       .nav-links { display: none; }
       .mobile-toggle { display: inline-flex; }
+      .console-toolbar { flex-direction: column; align-items: stretch; }
+      .lang-pair, .meta-controls { width: 100%; justify-content: space-between; }
+      .lang-pair .pill-select { flex: 1; min-width: 0; }
+      .meta-controls .pill-select { flex: 1; min-width: 130px; }
     }
-    @media (max-width: 580px) {
-      .footer-grid { grid-template-columns: 1fr; }
-      .editorial-card { padding: 24px 20px; }
+    @media (max-width: 640px) {
+      .container { padding: 0 14px; }
+      .topbar-inner { height: 60px; gap: 8px; }
+      .brand svg { width: 34px; height: 22px; }
+      .brand-title { font-size: 16px; }
+      .brand-sub { font-size: 10px; }
+      .icon-btn { min-height: 38px; padding: 0 10px; font-size: 12px; }
+      .main { padding: 18px 0 36px; }
+      .hero-title { font-size: clamp(24px, 6.5vw, 32px); }
+      .hero-sub { font-size: 13.5px; }
+      .mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; }
+      .mode-tab { justify-content: center; padding: 10px 8px; font-size: 13px; }
+      .console-pad { padding: 18px 14px; }
+      .console-toolbar { padding: 12px 14px; gap: 10px; }
+      .pill-select { min-height: 42px; font-size: 13px; }
+      .pane-textarea, .pane-result { min-height: 200px; padding: 14px; font-size: 16px; }
+      .pane-head, .pane-foot { padding: 10px 14px; }
+      .pane-foot { flex-direction: column; align-items: stretch; gap: 10px; }
+      .pane-foot .btn-group { width: 100%; justify-content: space-between; }
+      .pane-foot .btn-accent { width: 100%; justify-content: center; min-height: 44px; }
+      .url-bar { flex-direction: column; }
+      .url-bar .btn-accent { width: 100%; justify-content: center; min-height: 44px; }
+      .doc-header-row .btn-group { width: 100%; }
+      .doc-header-row .pill-select { flex: 1; }
+      .legal-switcher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .legal-tab { text-align: center; padding: 9px 8px; font-size: 12.5px; }
+      .editorial-card { padding: 22px 16px; border-radius: 16px; }
+      .editorial-card h1 { font-size: 25px; }
+      .editorial-card h2 { font-size: 19px; }
+      .editorial-card p { font-size: 16px; line-height: 1.72; }
+      .footer { padding: 32px 0 22px; }
+      .footer-grid { grid-template-columns: 1fr; gap: 22px; }
+      .footer-bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .toast-host { left: 14px; right: 14px; bottom: 14px; max-width: none; }
+    }
+    @media (max-width: 400px) {
+      .brand-sub { display: none; }
+      .brand-title { font-size: 15px; }
     }
   </style>
 </head>
@@ -689,7 +741,7 @@
         {
           q_vi: 'Dịch tài liệu hỗ trợ những định dạng nào?',
           q_en: 'Which document formats are supported?',
-          a_vi: 'Hỗ trợ TXT, CSV, MD trực tiếp trong bản xem trước này và mở rộng PDF, DOCX, PPTX, XLSX (tối đa 50 MB) trên bản máy chủ triển khai chính thức.',
+          a_vi: 'Hệ thống hỗ trợ đọc và dịch trực tiếp các tệp tài liệu văn bản chuẩn dung lượng tối đa 20 megabyte ngay trên bộ nhớ tạm mà không lưu tệp lên máy chủ.',
           a_en: 'Supports TXT, CSV, MD directly in this preview, expanding to PDF, DOCX, PPTX, and XLSX (up to 50 MB) in production.'
         },
         {
@@ -717,6 +769,13 @@
         docSourceText: '',
         docTranslatedText: '',
         webUrl: '',
+        webTranslating: false,
+        webSourceText: '',
+        webTranslatedText: '',
+        imgFile: null,
+        imgTranslating: false,
+        imgTranslatedText: '',
+        imgError: '',
         webError: '',
         webPreviewDone: false,
         imgPreviewUrl: '',
@@ -1146,10 +1205,10 @@
         document.getElementById('workspace-root').innerHTML = `
           ${renderStudioHeader()}
           <section class="console-shell console-pad">
-            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div class="doc-header-row">
               <div>
                 <h2 style="margin:0;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch tài liệu trực tiếp trên bộ nhớ tạm' : 'In-Memory Document Translation'}</h2>
-                <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${vi ? 'Đọc và dịch ngay TXT, CSV, MD; bản triển khai chính thức hỗ trợ thêm PDF, DOCX, PPTX, XLSX tới 50 MB.' : 'Translates TXT, CSV, MD immediately here; production extends to PDF, DOCX, PPTX, XLSX up to 50 MB.'}</p>
+                <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${vi ? 'Đọc và dịch trực tiếp các tệp tài liệu văn bản chuẩn dung lượng tới 20 megabyte ngay trên bộ nhớ tạm.' : 'Reads and translates standard text documents up to 20 megabytes directly in memory.'}</p>
               </div>
               <div class="btn-group">
                 <select id="doc-src" class="pill-select">${langOpts(state.sourceLang)}</select>
@@ -1159,8 +1218,8 @@
 
             <label class="dropzone" for="doc-file-input">
               <div class="dropzone-icon">${ICONS.upload}</div>
-              <strong style="font-size:15px;">${state.docFileName ? esc(state.docFileName) : (vi ? 'Chọn hoặc kéo thả tệp tài liệu văn bản chuẩn' : 'Drop or choose a plain text document')}</strong>
-              <p style="margin:6px 0 0;font-size:12.5px;color:var(--text-dim);">${vi ? 'Hoàn toàn trên bộ nhớ tạm trình duyệt — không ghi ổ đĩa.' : 'Processed strictly in browser memory.'}</p>
+              <strong style="font-size:15px;">${state.docFileName ? esc(state.docFileName) : (vi ? 'Chọn hoặc kéo thả tệp tài liệu văn bản chuẩn' : 'Drop or choose a standard text document')}</strong>
+              <p style="margin:6px 0 0;font-size:12.5px;color:var(--text-dim);">${vi ? 'Xử lý hoàn toàn trên bộ nhớ tạm — không lưu trữ trên máy chủ.' : 'Processed strictly in memory — never stored on disk.'}</p>
               <input type="file" id="doc-file-input" class="hidden" accept=".txt,.csv,.md,text/plain,text/csv" />
             </label>
 
@@ -1169,12 +1228,13 @@
                 <span style="font-size:13px;color:var(--teal-glow);">${countWords(state.docSourceText)} ${vi ? 'từ đã nạp' : 'words loaded'}</span>
                 <div class="btn-group">
                   <button type="button" class="btn btn-accent" id="btn-doc-translate">${vi ? 'Dịch tài liệu ngay' : 'Translate Document'}</button>
+                  ${state.docTranslatedText ? `<button type="button" class="btn" id="btn-doc-copy">${ICONS.copy} ${vi ? 'Sao chép' : 'Copy'}</button>` : ''}
                   ${state.docTranslatedText ? `<button type="button" class="btn" id="btn-doc-download">${ICONS.download} ${vi ? 'Tải bản dịch' : 'Download'}</button>` : ''}
                 </div>
               </div>
               <div class="split-grid" style="margin-top:14px;border:1px solid var(--border);border-radius:14px;min-height:240px;">
-                <div class="pane pane-left"><div class="pane-result" style="font-size:15.5px;">${esc(state.docSourceText.slice(0, 4000))}</div></div>
-                <div class="pane"><div class="pane-result ${state.docTranslatedText ? '' : 'empty'}" style="font-size:15.5px;">${state.docTranslatedText ? esc(state.docTranslatedText) : (vi ? 'Nhấn "Dịch tài liệu ngay" để xử lý...' : 'Click "Translate Document" to begin...')}</div></div>
+                <div class="pane pane-left"><div class="pane-result" style="font-size:15.5px;">${esc(state.docSourceText.slice(0, 6000))}</div></div>
+                <div class="pane"><div class="pane-result ${state.docTranslatedText ? '' : 'empty'}" style="font-size:15.5px;">${state.docTranslatedText ? esc(state.docTranslatedText) : (vi ? 'Nhấn "Dịch tài liệu ngay" để bắt đầu chuyển ngữ...' : 'Click "Translate Document" to start...')}</div></div>
               </div>
             ` : ''}
           </section>
@@ -1184,91 +1244,233 @@
         document.getElementById('doc-tgt').addEventListener('change', (e) => { state.targetLang = e.target.value; });
         document.getElementById('doc-file-input').addEventListener('change', (e) => {
           const f = e.target.files[0]; if (!f) return;
+          if (f.size > 20 * 1024 * 1024) return toast(vi ? 'Tệp vượt quá giới hạn 20 megabyte.' : 'File exceeds 20 megabytes.', 'err');
           state.docFileName = f.name;
           const r = new FileReader();
-          r.onload = () => { state.docSourceText = String(r.result || '').slice(0, 12000); state.docTranslatedText = ''; renderDocumentStudio(); };
+          r.onload = () => { state.docSourceText = String(r.result || '').slice(0, 15000); state.docTranslatedText = ''; renderDocumentStudio(); };
           r.readAsText(f);
         });
         const trBtn = document.getElementById('btn-doc-translate');
         if (trBtn) {
           trBtn.addEventListener('click', async () => {
-            trBtn.disabled = true; trBtn.textContent = vi ? 'Đang dịch...' : 'Translating...';
+            trBtn.disabled = true; trBtn.textContent = vi ? 'Đang dịch tài liệu...' : 'Translating document...';
             try {
-              state.docTranslatedText = await runTranslation(state.docSourceText, state.sourceLang, state.targetLang);
+              const res = await fetch('/api/translate/document', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  fileName: state.docFileName,
+                  text: state.docSourceText,
+                  sourceLang: state.sourceLang,
+                  targetLang: state.targetLang,
+                  domain: state.domain,
+                  style: state.style,
+                  glossary: state.glossaryInput
+                })
+              });
+              if (res.ok) {
+                const payload = await res.json();
+                state.docTranslatedText = payload.translatedText || '';
+              } else {
+                state.docTranslatedText = await runTranslation(state.docSourceText, state.sourceLang, state.targetLang);
+              }
               toast(vi ? 'Đã dịch tài liệu xong.' : 'Document translated.', 'ok');
-            } catch (_) { toast(vi ? 'Không thể dịch lúc này.' : 'Translation failed.', 'err'); }
+            } catch (_) {
+              try {
+                state.docTranslatedText = await runTranslation(state.docSourceText, state.sourceLang, state.targetLang);
+                toast(vi ? 'Đã dịch tài liệu xong.' : 'Document translated.', 'ok');
+              } catch (__) {
+                toast(vi ? 'Không thể dịch tài liệu lúc này. Vui lòng thử lại.' : 'Unable to translate document right now.', 'err');
+              }
+            }
             renderDocumentStudio();
           });
         }
+        const cpBtn = document.getElementById('btn-doc-copy');
+        if (cpBtn) cpBtn.addEventListener('click', () => copyText(state.docTranslatedText));
         const dlBtn = document.getElementById('btn-doc-download');
         if (dlBtn) dlBtn.addEventListener('click', () => downloadTxt(`translated-${state.docFileName || 'document.txt'}`, state.docTranslatedText));
       }
 
       function renderWebsiteStudio() {
         const vi = state.uiLang === 'vi';
+        const langOpts = (selected) =>
+          LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === selected ? 'selected' : ''}>${esc(vi ? l.vi : l.en)}</option>`).join('');
         document.getElementById('workspace-root').innerHTML = `
           ${renderStudioHeader()}
           <section class="console-shell console-pad">
-            <h2 style="margin:0 0 6px;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch trang web an toàn theo URL' : 'Safe Website Translation by URL'}</h2>
-            <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${vi ? 'Tự động chặn địa chỉ mạng nội bộ, làm sạch mã độc hại và hiển thị kết quả trong khung cô lập.' : 'Blocks internal hosts, sanitizes active scripts, and isolates output safely.'}</p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <input type="url" id="web-url-input" class="form-input" style="flex:1;min-width:240px;" value="${esc(state.webUrl)}" placeholder="https://example.org/article" />
-              <button type="button" class="btn btn-accent" id="btn-web-check">${ICONS.web} ${vi ? 'Kiểm tra an toàn & Chuẩn bị dịch' : 'Validate & Prepare'}</button>
+            <div class="doc-header-row">
+              <div>
+                <h2 style="margin:0;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch trang web an toàn theo đường dẫn' : 'Safe Website Translation by Address'}</h2>
+                <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${vi ? 'Tự động chặn địa chỉ mạng nội bộ, làm sạch mã độc hại và chuyển ngữ trực tiếp nội dung văn bản trang web công khai.' : 'Blocks internal hosts, removes unsafe scripts, and translates public webpage content directly.'}</p>
+              </div>
+              <div class="btn-group">
+                <select id="web-src" class="pill-select">${langOpts(state.sourceLang)}</select>
+                <select id="web-tgt" class="pill-select">${langOpts(state.targetLang)}</select>
+              </div>
+            </div>
+            <div class="url-bar">
+              <input type="url" id="web-url-input" class="form-input" value="${esc(state.webUrl)}" placeholder="https://example.org/article" />
+              <button type="button" class="btn btn-accent" id="btn-web-translate" ${state.webTranslating ? 'disabled' : ''}>
+                ${ICONS.web} ${state.webTranslating ? (vi ? 'Đang tải và dịch...' : 'Fetching & Translating...') : (vi ? 'Dịch trang web ngay' : 'Translate Website')}
+              </button>
             </div>
             ${state.webError ? `<p style="color:var(--danger);font-size:13px;margin:12px 0 0;font-weight:600;">${esc(state.webError)}</p>` : ''}
-            ${state.webPreviewDone ? `
-              <div class="sub-card" style="margin-top:18px;border-color:var(--success);">
-                <h3 style="color:var(--success);">${vi ? 'Địa chỉ đạt chuẩn an toàn' : 'URL Cleared Safety Validation'}</h3>
-                <p>${vi ? `Đường dẫn ${esc(state.webUrl)} hợp lệ và sẵn sàng dịch toàn trang trên bản máy chủ triển khai chính thức.` : `${esc(state.webUrl)} passed public-host verification and is ready for full-page translation in production.`}</p>
+            ${state.webTranslatedText ? `
+              <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:13px;color:var(--teal-glow);">${vi ? 'Đã hoàn tất chuyển ngữ nội dung trang web' : 'Website content translated'}</span>
+                <div class="btn-group">
+                  <button type="button" class="btn" id="btn-web-copy">${ICONS.copy} ${vi ? 'Sao chép' : 'Copy'}</button>
+                  <button type="button" class="btn" id="btn-web-download">${ICONS.download} ${vi ? 'Tải văn bản' : 'Download Text'}</button>
+                </div>
+              </div>
+              <div class="split-grid" style="margin-top:14px;border:1px solid var(--border);border-radius:14px;min-height:240px;">
+                <div class="pane pane-left"><div class="pane-result" style="font-size:15.5px;">${esc(state.webSourceText)}</div></div>
+                <div class="pane"><div class="pane-result" style="font-size:15.5px;">${esc(state.webTranslatedText)}</div></div>
               </div>` : ''}
           </section>
         `;
         bindModeTabs();
-        document.getElementById('btn-web-check').addEventListener('click', () => {
+        document.getElementById('web-src').addEventListener('change', (e) => { state.sourceLang = e.target.value; });
+        document.getElementById('web-tgt').addEventListener('change', (e) => { state.targetLang = e.target.value; });
+        const cpBtn = document.getElementById('btn-web-copy');
+        if (cpBtn) cpBtn.addEventListener('click', () => copyText(state.webTranslatedText));
+        const dlBtn = document.getElementById('btn-web-download');
+        if (dlBtn) dlBtn.addEventListener('click', () => downloadTxt(`wordbridge-web-${state.targetLang}.txt`, state.webTranslatedText));
+
+        document.getElementById('btn-web-translate').addEventListener('click', async () => {
           const val = document.getElementById('web-url-input').value.trim();
-          state.webUrl = val; state.webError = ''; state.webPreviewDone = false;
+          state.webUrl = val; state.webError = ''; state.webSourceText = ''; state.webTranslatedText = '';
           try {
             const u = new URL(val); const h = u.hostname.toLowerCase();
             if (!['https:', 'http:'].includes(u.protocol)) throw new Error();
             if (h === 'localhost' || h.startsWith('127.') || h.startsWith('10.') || h.startsWith('192.168.') || h.endsWith('.local')) {
               state.webError = vi ? 'Đã chặn: Không cho phép truy cập địa chỉ mạng nội bộ.' : 'Blocked: Internal hosts are not permitted.';
-            } else state.webPreviewDone = true;
-          } catch (_) { state.webError = vi ? 'Vui lòng nhập đường dẫn hợp lệ bắt đầu bằng https://' : 'Enter a valid https:// URL.'; }
+              return renderWebsiteStudio();
+            }
+          } catch (_) {
+            state.webError = vi ? 'Vui lòng nhập đường dẫn trang web công khai hợp lệ.' : 'Please enter a valid public web address.';
+            return renderWebsiteStudio();
+          }
+
+          state.webTranslating = true;
           renderWebsiteStudio();
+          try {
+            const res = await fetch('/api/translate/website', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                url: val,
+                sourceLang: state.sourceLang,
+                targetLang: state.targetLang,
+                domain: state.domain,
+                style: state.style
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              state.webError = data.error || (vi ? 'Không thể tải và dịch trang web này.' : 'Unable to fetch and translate this webpage.');
+            } else {
+              state.webSourceText = data.sourcePreview || '';
+              state.webTranslatedText = data.translatedText || '';
+              toast(vi ? 'Đã dịch nội dung trang web thành công.' : 'Website translated successfully.', 'ok');
+            }
+          } catch (_) {
+            state.webError = vi ? 'Kết nối tới máy chủ dịch trang web tạm gián đoạn. Vui lòng thử lại.' : 'Connection interrupted. Please try again.';
+          } finally {
+            state.webTranslating = false;
+            renderWebsiteStudio();
+          }
         });
       }
 
       function renderImageStudio() {
         const vi = state.uiLang === 'vi';
+        const langOpts = (selected) =>
+          LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === selected ? 'selected' : ''}>${esc(vi ? l.vi : l.en)}</option>`).join('');
         document.getElementById('workspace-root').innerHTML = `
           ${renderStudioHeader()}
           <section class="console-shell console-pad">
-            <h2 style="margin:0 0 6px;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch văn bản từ hình ảnh' : 'Translate Text from Images'}</h2>
-            <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${vi ? 'Hỗ trợ định dạng ảnh tĩnh phổ biến tới 10 megabyte. Ảnh chỉ nạp trên bộ nhớ tạm và không lưu lại.' : 'Supports standard static images up to 10 megabytes with strict in-memory processing.'}</p>
+            <div class="doc-header-row">
+              <div>
+                <h2 style="margin:0;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch văn bản từ hình ảnh' : 'Translate Text from Images'}</h2>
+                <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${vi ? 'Hỗ trợ định dạng ảnh tĩnh phổ biến tới 10 megabyte. Ảnh được đọc chữ và chuyển ngữ trực tiếp trên bộ nhớ tạm.' : 'Supports standard static images up to 10 megabytes with direct in-memory extraction and translation.'}</p>
+              </div>
+              <div class="btn-group">
+                <select id="img-tgt" class="pill-select">${langOpts(state.targetLang)}</select>
+              </div>
+            </div>
             <label class="dropzone" for="img-file-input">
               <div class="dropzone-icon">${ICONS.img}</div>
-              <strong style="font-size:15px;">${state.imgFileName ? esc(state.imgFileName) : (vi ? 'Chọn ảnh tài liệu, biển báo hoặc chụp màn hình' : 'Choose a document photo, sign, or screenshot')}</strong>
+              <strong style="font-size:15px;">${state.imgFileName ? esc(state.imgFileName) : (vi ? 'Chọn ảnh tài liệu, biển báo hoặc ảnh chụp màn hình' : 'Choose a document photo, sign, or screenshot')}</strong>
               <input type="file" id="img-file-input" class="hidden" accept="image/png,image/jpeg,image/webp" />
             </label>
+            ${state.imgError ? `<p style="color:var(--danger);font-size:13px;margin:12px 0 0;font-weight:600;">${esc(state.imgError)}</p>` : ''}
             ${state.imgPreviewUrl ? `
-              <div class="grid-2" style="margin-top:20px;align-items:start;">
-                <div class="sub-card" style="text-align:center;"><img src="${state.imgPreviewUrl}" alt="Preview" style="max-height:280px;max-width:100%;border-radius:10px;margin:0 auto;" /></div>
-                <div class="sub-card">
-                  <h3 style="color:var(--teal-glow);">${vi ? 'Ảnh đã sẵn sàng nhận diện & dịch' : 'Image Ready for Extraction & Translation'}</h3>
-                  <p>${vi ? 'Ảnh đã kiểm tra định dạng hợp lệ trên bộ nhớ tạm. Khi xuất bản ZIP chính thức, mô hình thị giác sẽ đọc chữ trực tiếp và trả bản dịch ngay trong một bước.' : 'Validated cleanly in memory. In the production package, Vision extracts and translates the image in a single pass.'}</p>
+              <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:13px;color:var(--teal-glow);">${esc(state.imgFileName)}</span>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-accent" id="btn-img-translate" ${state.imgTranslating ? 'disabled' : ''}>
+                    ${ICONS.img} ${state.imgTranslating ? (vi ? 'Đang nhận diện và dịch...' : 'Extracting & Translating...') : (vi ? 'Nhận diện và dịch ảnh ngay' : 'Extract & Translate Image')}
+                  </button>
+                  ${state.imgTranslatedText ? `<button type="button" class="btn" id="btn-img-copy">${ICONS.copy} ${vi ? 'Sao chép' : 'Copy'}</button>` : ''}
+                  ${state.imgTranslatedText ? `<button type="button" class="btn" id="btn-img-download">${ICONS.download} ${vi ? 'Tải văn bản' : 'Download Text'}</button>` : ''}
+                </div>
+              </div>
+              <div class="grid-2" style="margin-top:16px;align-items:start;">
+                <div class="sub-card" style="text-align:center;"><img src="${state.imgPreviewUrl}" alt="Hình ảnh cần dịch" style="max-height:320px;max-width:100%;border-radius:10px;margin:0 auto;" /></div>
+                <div class="sub-card" style="min-height:200px;">
+                  <h3 style="color:var(--teal-glow);margin-bottom:10px;">${vi ? 'Kết quả trích xuất và chuyển ngữ' : 'Extracted & Translated Text'}</h3>
+                  <div style="white-space:pre-wrap;font-family:var(--font-serif);font-size:16.5px;line-height:1.72;color:${state.imgTranslatedText ? 'var(--text)' : 'var(--text-dim)'};">${state.imgTranslatedText ? esc(state.imgTranslatedText) : (vi ? 'Nhấn "Nhận diện và dịch ảnh ngay" để đọc chữ và chuyển ngữ trực tiếp.' : 'Click "Extract & Translate Image" to read and translate text directly.')}</div>
                 </div>
               </div>` : ''}
           </section>
         `;
         bindModeTabs();
+        document.getElementById('img-tgt').addEventListener('change', (e) => { state.targetLang = e.target.value; });
         document.getElementById('img-file-input').addEventListener('change', (e) => {
           const f = e.target.files[0]; if (!f) return;
           if (f.size > 10 * 1024 * 1024) return toast(vi ? 'Ảnh vượt quá giới hạn 10 megabyte.' : 'Exceeds 10 megabytes.', 'err');
+          state.imgFile = f;
           state.imgFileName = f.name;
+          state.imgTranslatedText = '';
+          state.imgError = '';
           const r = new FileReader();
           r.onload = () => { state.imgPreviewUrl = String(r.result || ''); renderImageStudio(); };
           r.readAsDataURL(f);
         });
+        const cpBtn = document.getElementById('btn-img-copy');
+        if (cpBtn) cpBtn.addEventListener('click', () => copyText(state.imgTranslatedText));
+        const dlBtn = document.getElementById('btn-img-download');
+        if (dlBtn) dlBtn.addEventListener('click', () => downloadTxt(`wordbridge-image-${state.targetLang}.txt`, state.imgTranslatedText));
+
+        const trBtn = document.getElementById('btn-img-translate');
+        if (trBtn) {
+          trBtn.addEventListener('click', async () => {
+            if (!state.imgFile) return;
+            state.imgTranslating = true;
+            state.imgError = '';
+            renderImageStudio();
+            try {
+              const fd = new FormData();
+              fd.append('file', state.imgFile);
+              fd.append('targetLang', state.targetLang);
+              const res = await fetch('/api/translate/image', { method: 'POST', body: fd });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                state.imgError = data.error || (vi ? 'Không thể nhận diện văn bản từ hình ảnh lúc này.' : 'Unable to extract text from this image right now.');
+              } else {
+                state.imgTranslatedText = data.translatedText || '';
+                toast(vi ? 'Đã nhận diện và dịch ảnh thành công.' : 'Image translated successfully.', 'ok');
+              }
+            } catch (_) {
+              state.imgError = vi ? 'Kết nối tới máy chủ xử lý ảnh tạm gián đoạn. Vui lòng thử lại.' : 'Connection interrupted. Please try again.';
+            } finally {
+              state.imgTranslating = false;
+              renderImageStudio();
+            }
+          });
+        }
       }
 
       function renderAbout() {
