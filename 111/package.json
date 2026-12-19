@@ -2,28 +2,15 @@
   "name": "wordbridge-translation",
   "version": "2.0.0",
   "private": true,
-  "description": "Word Bridge Translation (TRANS) - Independent Self-Hosted Global Translation Platform (dichthuat.wordbridge.io.vn) with Strict Zero User Data Storage",
   "type": "module",
-  "main": "src/server.js",
+  "description": "Dich thuat Word Bridge — Nen tang dich thuat da ngon ngu mien phi, khong luu du lieu nguoi dung.",
   "scripts": {
-    "dev": "node src/server.js",
-    "start": "node src/server.js",
-    "build": "node scripts/build.js",
-    "audit:privacy": "node scripts/build.js --audit-only",
-    "test": "node tests/full-system.test.js",
-    "verify:ecosystem": "node scripts/manage.js verify"
+    "build": "node scripts/verify-build.mjs",
+    "check": "node scripts/verify-build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
-  "keywords": [
-    "word-bridge",
-    "translation",
-    "self-hosted",
-    "nllb-200",
-    "zero-data-storage",
-    "dichthuat"
-  ],
-  "author": "Word Bridge Ecosystem (wordbridge.io.vn)",
-  "license": "UNLICENSED",
-  "engines": {
-    "node": ">=18.18.0"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

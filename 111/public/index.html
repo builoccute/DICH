@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dịch thuật Word Bridge — Studio Dịch Đa Ngôn Ngữ 3D Chuẩn Chuyên Ngành</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #050d14;
+      --bg-2: #081824;
+      --glass: rgba(11, 25, 38, 0.72);
+      --glass-solid: #0c1d2c;
+      --glass-soft: rgba(90, 171, 169, 0.08);
+      --border: rgba(132, 200, 204, 0.16);
+      --border-strong: rgba(90, 171, 169, 0.42);
+      --text: #f0f6fa;
+      --text-muted: #9eb7c9;
+      --text-dim: #6f8ea3;
+      --teal: #5aaba9;
+      --teal-deep: #146466;
+      --teal-glow: #6fe3de;
+      --crimson: #d9412b;
+      --gold: #e0be7b;
+      --success: #45dca6;
+      --danger: #ff6b78;
+      --shadow: 0 28px 70px rgba(1, 7, 14, 0.65);
+      --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+      --font-serif: "Times New Roman", Georgia, serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f5f3ee;
+      --bg-2: #ebe7de;
+      --glass: rgba(255, 255, 255, 0.86);
+      --glass-solid: #ffffff;
+      --glass-soft: rgba(20, 100, 102, 0.06);
+      --border: rgba(16, 44, 58, 0.12);
+      --border-strong: rgba(20, 100, 102, 0.36);
+      --text: #102430;
+      --text-muted: #456070;
+      --text-dim: #6c8391;
+      --teal: #146466;
+      --teal-deep: #0e4a4c;
+      --teal-glow: #1a8386;
+      --crimson: #c92f1c;
+      --gold: #9a6e22;
+      --success: #0d8a5e;
+      --danger: #c72c41;
+      --shadow: 0 22px 54px rgba(16, 36, 48, 0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 16% 12%, rgba(20, 100, 102, 0.28), transparent 44%),
+                  radial-gradient(circle at 86% 18%, rgba(201, 47, 28, 0.16), transparent 40%),
+                  linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Ambient 3D WebGL Stage */
+    .bg-3d {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.62;
+    }
+    html[data-theme="light"] .bg-3d { opacity: 0.28; }
+    .bg-3d canvas { width: 100%; height: 100%; display: block; }
+
+    .site-shell { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 100vh; }
+    .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 22px; }
+    .hidden { display: none !important; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    a { color: var(--teal-glow); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .ico {
+      width: 16px; height: 16px; stroke: currentColor; fill: none;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+    }
+
+    /* Luxury Glass Navbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 120;
+      background: rgba(6, 15, 23, 0.78);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    html[data-theme="light"] .topbar { background: rgba(248, 246, 241, 0.86); }
+    .topbar-inner {
+      height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: none; border: none; padding: 0; cursor: pointer; text-align: left; flex-shrink: 0;
+    }
+    .brand svg { height: 36px; width: auto; display: block; filter: drop-shadow(0 4px 12px rgba(90, 171, 169, 0.25)); }
+    .brand-title {
+      font-family: var(--font-serif); font-size: 20px; font-weight: 700;
+      letter-spacing: 0.02em; color: var(--text); display: block; line-height: 1.1; white-space: nowrap;
+    }
+    .brand-sub { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); display: block; margin-top: 2px; }
+
+    .nav-links {
+      display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-item {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: var(--text-muted); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
+    }
+    .nav-item:hover { color: var(--text); background: var(--glass-soft); }
+    .nav-item.active {
+      color: var(--text); background: var(--glass-soft);
+      border-color: var(--border-strong); font-weight: 600;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .icon-btn {
+      height: 38px; min-width: 38px; padding: 0 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--glass);
+      color: var(--text); font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .mobile-toggle { display: none; }
+    .mobile-drawer {
+      border-top: 1px solid var(--border); padding: 12px 22px 16px;
+      display: flex; flex-direction: column; gap: 6px; background: var(--glass-solid);
+    }
+
+    /* Main Content */
+    .main { flex: 1; padding: 28px 0 54px; }
+
+    /* Compact Luxury Hero Masthead */
+    .studio-hero {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+    }
+    .hero-left { max-width: 680px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--glass-soft); border: 1px solid var(--border-strong);
+      color: var(--teal-glow); font-size: 11.5px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+    .hero-h1 {
+      font-family: var(--font-serif); font-size: clamp(26px, 3.2vw, 38px);
+      line-height: 1.16; margin: 0 0 6px; font-weight: 700;
+    }
+    .hero-desc { margin: 0; font-size: 14px; color: var(--text-muted); }
+
+    /* Segmented Glass Mode Switcher */
+    .mode-switcher {
+      display: inline-flex; align-items: center; gap: 4px; padding: 5px;
+      border-radius: 14px; background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); flex-wrap: wrap;
+    }
+    .mode-tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 15px; border-radius: 10px; border: none;
+      background: transparent; color: var(--text-muted);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.active {
+      background: linear-gradient(135deg, var(--teal-deep), var(--teal));
+      color: #ffffff; box-shadow: 0 8px 20px rgba(20, 100, 102, 0.35);
+    }
+
+    /* Main Glass Translation Console */
+    .console-shell {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .console-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .lang-cluster { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .opt-cluster { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pill-select {
+      height: 38px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--glass-solid);
+      color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer;
+      transition: border-color 0.18s ease; max-width: 100%;
+    }
+    .pill-select:focus { outline: none; border-color: var(--teal-glow); }
+
+    .swap-circle {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid var(--border-strong); background: var(--glass-soft);
+      color: var(--teal-glow); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+    }
+    .swap-circle:hover { transform: rotate(180deg); background: rgba(90, 171, 169, 0.2); }
+
+    /* Custom Glossary Ribbon */
+    .glossary-ribbon {
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: rgba(90, 171, 169, 0.07);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .glossary-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .glossary-input {
+      flex: 1; min-width: 240px; height: 36px; padding: 0 13px; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: var(--glass-solid); font-size: 13px;
+    }
+    .glossary-input:focus { outline: none; border-color: var(--teal-glow); }
+    .term-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .term-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(224, 190, 123, 0.14); border: 1px solid rgba(224, 190, 123, 0.36);
+      color: var(--gold);
+    }
+
+    /* 2-Pane Split */
+    .split-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 360px;
+    }
+    .pane { display: flex; flex-direction: column; position: relative; }
+    .pane-left { border-right: 1px solid var(--border); }
+    .pane-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 22px 0; font-size: 11.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-dim); font-weight: 600;
+    }
+    .pane-input {
+      flex: 1; width: 100%; min-height: 265px; border: none; resize: none;
+      padding: 14px 22px; background: transparent; color: var(--text);
+      font-family: var(--font-serif); font-size: 19px; line-height: 1.72;
+    }
+    .pane-input::placeholder { color: var(--text-dim); font-style: italic; }
+    .pane-input:focus { outline: none; }
+    .pane-result {
+      flex: 1; min-height: 265px; padding: 14px 22px;
+      font-family: var(--font-serif); font-size: 19px; line-height: 1.72;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .pane-result.empty { color: var(--text-dim); font-style: italic; }
+
+    .pane-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; padding: 12px 20px;
+      border-top: 1px solid var(--border); background: rgba(255, 255, 255, 0.02);
+    }
+
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 36px; padding: 0 15px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--glass-solid);
+      color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn-accent {
+      background: linear-gradient(135deg, var(--teal-deep), var(--teal));
+      border-color: transparent; color: #ffffff;
+      box-shadow: 0 8px 22px rgba(20, 100, 102, 0.36);
+    }
+    .btn-accent:hover { filter: brightness(1.08); }
+    .btn-accent:disabled { opacity: 0.65; cursor: wait; transform: none; }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 12.5px; border-radius: 9px; }
+
+    /* Sample Prompt Cards */
+    .samples-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px; margin-top: 18px;
+    }
+    .sample-card {
+      text-align: left; padding: 14px 16px; border-radius: 14px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .sample-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .sample-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--teal-glow); margin-bottom: 5px;
+    }
+    .sample-snippet {
+      font-family: var(--font-serif); font-size: 14.5px; color: var(--text-muted);
+      margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* Side-by-Side Comparison */
+    .compare-panel {
+      margin-top: 20px; background: var(--glass); border: 1px solid var(--border-strong);
+      border-radius: 18px; overflow: hidden; backdrop-filter: blur(18px);
+    }
+    .compare-header {
+      padding: 13px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; color: var(--teal-glow);
+    }
+    .compare-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+    .compare-row:last-child { border-bottom: none; }
+    .compare-cell { padding: 14px 20px; font-family: var(--font-serif); font-size: 16.5px; line-height: 1.7; }
+    .compare-cell:first-child { border-right: 1px solid var(--border); color: var(--text-muted); }
+
+    /* Dropzone & Inner Panels */
+    .console-pad { padding: 28px; }
+    .dropzone {
+      display: block; border: 1.5px dashed var(--border-strong); border-radius: 16px;
+      padding: 42px 24px; text-align: center; background: var(--glass-soft);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .dropzone:hover { border-color: var(--teal-glow); background: rgba(90, 171, 169, 0.14); }
+    .dropzone-icon {
+      width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 12px;
+      background: rgba(90, 171, 169, 0.14); border: 1px solid var(--border-strong);
+      color: var(--teal-glow); display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Editorial Subpages */
+    .editorial-card {
+      max-width: 920px; margin: 0 auto; padding: 34px;
+      background: var(--glass); backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: var(--shadow);
+    }
+    .editorial-card h1 { font-family: var(--font-serif); font-size: 34px; margin: 0 0 12px; line-height: 1.2; }
+    .editorial-card h2 {
+      font-family: var(--font-serif); font-size: 22px; margin: 26px 0 8px;
+      padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--teal-glow);
+    }
+    .editorial-card p { font-family: var(--font-serif); font-size: 17.5px; line-height: 1.78; color: var(--text-muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .sub-card {
+      padding: 20px; border-radius: 14px; background: var(--glass-soft); border: 1px solid var(--border);
+    }
+    .sub-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+    .sub-card p { margin: 0; font-family: var(--font-sans); font-size: 13.5px; line-height: 1.62; color: var(--text-muted); }
+
+    /* FAQ */
+    .faq-item { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; overflow: hidden; background: var(--glass-soft); }
+    .faq-btn {
+      width: 100%; text-align: left; padding: 15px 18px; background: transparent; border: none;
+      font-weight: 600; font-size: 14.5px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .faq-body { padding: 14px 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-muted); }
+
+    /* Forms */
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-label { font-size: 13px; font-weight: 600; }
+    .form-input {
+      width: 100%; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--glass-solid); font-size: 14px;
+    }
+    .form-input:focus { outline: none; border-color: var(--teal-glow); }
+
+    /* Legal Switcher & Editorial Meta */
+    .legal-switcher {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px;
+      padding: 6px; border-radius: 14px;
+      background: var(--glass-soft); border: 1px solid var(--border);
+    }
+    .legal-tab {
+      border: 1px solid transparent; background: transparent;
+      color: var(--text-muted); padding: 8px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+    }
+    .legal-tab:hover { color: var(--text); background: var(--glass-soft); }
+    .legal-tab.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--teal-deep), var(--teal));
+      border-color: rgba(125, 211, 208, 0.35);
+      box-shadow: 0 6px 18px rgba(20, 100, 102, 0.32);
+    }
+    .legal-meta {
+      display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center;
+      margin: 0 0 22px; padding: 12px 16px; border-radius: 12px;
+      background: var(--glass-soft); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-muted);
+    }
+    .legal-meta strong { color: var(--teal-glow); font-weight: 600; }
+    .editorial-card h3 {
+      font-family: var(--font-serif); font-size: 18.5px; margin: 18px 0 6px;
+      color: var(--text); font-weight: 700;
+    }
+    .editorial-card ul {
+      margin: 8px 0 14px; padding-left: 22px;
+      font-family: var(--font-serif); font-size: 17px; line-height: 1.78; color: var(--text-muted);
+    }
+    .editorial-card li { margin-bottom: 6px; }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, rgba(6, 17, 26, 0.84), rgba(4, 11, 18, 0.96));
+      backdrop-filter: blur(20px);
+      padding: 44px 0 24px; font-size: 13px; color: var(--text-muted);
+      margin-top: 24px;
+    }
+    html[data-theme="light"] .footer {
+      background: linear-gradient(180deg, rgba(247, 244, 238, 0.92), rgba(239, 234, 224, 0.98));
+    }
+    .footer-grid {
+      display: grid; grid-template-columns: 1.55fr 1fr 1fr 1.15fr;
+      gap: 32px; padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .footer-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; }
+    .footer-brand svg { width: 38px; height: 24px; flex-shrink: 0; }
+    .footer-brand-name { font-family: var(--font-serif); font-size: 18px; font-weight: 700; color: var(--text); }
+    .footer-desc {
+      margin: 0 0 14px; font-size: 13px; line-height: 1.68; color: var(--text-muted); max-width: 340px;
+    }
+    .footer-contact {
+      display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-dim);
+    }
+    .footer-contact a { color: var(--teal-glow); text-decoration: none; font-weight: 500; }
+    .footer-contact a:hover { text-decoration: underline; }
+    .footer-col-title {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text); margin: 0 0 14px;
+    }
+    .footer-links { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+    .foot-link {
+      background: none; border: none; padding: 0; font-size: 13px;
+      color: var(--text-muted); cursor: pointer; text-align: left; transition: color 0.18s;
+    }
+    .foot-link:hover, .foot-link.active { color: var(--teal-glow); }
+    .footer-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; padding-top: 20px;
+      font-size: 12px; color: var(--text-dim);
+    }
+    .footer-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--glass-soft); border: 1px solid var(--border);
+      color: var(--teal-glow); font-size: 11.5px; font-weight: 500;
+    }
+    .footer-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-glow); }
+
+    /* Toast */
+    .toast-host { position: fixed; right: 18px; bottom: 18px; z-index: 300; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+    .toast {
+      padding: 12px 16px; border-radius: 12px; background: var(--glass-solid);
+      border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 13px; font-weight: 500;
+    }
+    .toast.ok { border-color: var(--success); color: var(--success); }
+    .toast.err { border-color: var(--danger); color: var(--danger); }
+
+    @media (max-width: 920px) {
+      .split-grid, .compare-row, .samples-grid, .grid-2 { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+      .pane-left, .compare-cell:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-links { display: none; }
+      .mobile-toggle { display: inline-flex; }
+    }
+    @media (max-width: 580px) {
+      .footer-grid { grid-template-columns: 1fr; }
+      .editorial-card { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-3d" id="bg-3d-stage" aria-hidden="true"></div>
+
+  <div class="site-shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <button type="button" class="brand" id="brand-home-btn" aria-label="Dịch thuật Word Bridge">
+          <svg viewBox="0 0 104 66" role="img" aria-label="Word Bridge Logo">
+            <g transform="translate(2, 2)">
+              <path d="M8 38 C24 6, 76 6, 92 38" fill="none" stroke="#C92F1C" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="33" y1="18" x2="33" y2="38" stroke="#C92F1C" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="50" y1="13" x2="50" y2="38" stroke="#C92F1C" stroke-width="5" stroke-linecap="round"/>
+              <line x1="67" y1="18" x2="67" y2="38" stroke="#C92F1C" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M4 42 Q27 33 50 43 Q73 33 96 42 L92 52 Q71 43 50 53 Q29 43 8 52 Z" fill="#5AABA9"/>
+              <path d="M2 53 Q26 45 50 55 Q74 45 98 53 L95 59 Q73 50 50 60 Q27 50 5 59 Z" fill="#146466"/>
+            </g>
+          </svg>
+          <span>
+            <span class="brand-title">Word Bridge Translation</span>
+            <span class="brand-sub" id="brand-sub">Nền tảng Dịch thuật Chuyên ngành</span>
+          </span>
+        </button>
+
+        <nav class="nav-links" id="top-nav" aria-label="Điều hướng"></nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="ui-lang-btn">Tiếng Anh</button>
+          <button type="button" class="icon-btn" id="theme-btn" aria-label="Đổi giao diện Sáng / Tối"></button>
+          <button type="button" class="icon-btn mobile-toggle" id="mobile-menu-btn" aria-label="Menu"></button>
+        </div>
+      </div>
+      <div class="mobile-drawer hidden" id="mobile-menu"></div>
+    </header>
+
+    <main class="main">
+      <div class="container" id="workspace-root"></div>
+    </main>
+
+    <footer class="footer" id="site-footer">
+      <div class="container" id="footer-root"></div>
+    </footer>
+  </div>
+
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* 1. Ambient 3D Bridge Constellation (Three.js r128 with Canvas 2D fallback) */
+      function initAmbient3D() {
+        const host = document.getElementById('bg-3d-stage');
+        if (!host) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (window.THREE) {
+          try {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 200);
+            camera.position.set(0, 2, 18);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h);
+            host.appendChild(renderer.domElement);
+
+            const group = new THREE.Group();
+            scene.add(group);
+
+            // Subtle arch curves inspired by Word Bridge logo
+            const arcMat = new THREE.LineBasicMaterial({ color: 0x5aaba9, transparent: true, opacity: 0.28 });
+            const redMat = new THREE.LineBasicMaterial({ color: 0xd9412b, transparent: true, opacity: 0.22 });
+            for (let k = 0; k < 5; k++) {
+              const curve = new THREE.QuadraticBezierCurve3(
+                new THREE.Vector3(-12 + k * 1.4, -3.5, -2 + k * 0.8),
+                new THREE.Vector3(0, 4.5 + k * 0.9, -4 + k * 0.6),
+                new THREE.Vector3(12 - k * 1.4, -3.5, -2 + k * 0.8)
+              );
+              const pts = curve.getPoints(48);
+              const geo = new THREE.BufferGeometry().setFromPoints(pts);
+              group.add(new THREE.Line(geo, k === 2 ? redMat : arcMat));
+            }
+
+            // Floating language nodes
+            const pCount = 90;
+            const pos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+              pos[i * 3] = (Math.random() - 0.5) * 28;
+              pos[i * 3 + 1] = (Math.random() - 0.5) * 14;
+              pos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0x6fe3de, size: 0.14, transparent: true, opacity: 0.55 });
+            group.add(new THREE.Points(pGeo, pMat));
+
+            function animate() {
+              requestAnimationFrame(animate);
+              group.rotation.y += 0.0012;
+              group.rotation.x = Math.sin(Date.now() * 0.00025) * 0.06;
+              renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+              const nw = window.innerWidth;
+              const nh = window.innerHeight;
+              camera.aspect = nw / nh;
+              camera.updateProjectionMatrix();
+              renderer.setSize(nw, nh);
+            });
+            return;
+          } catch (_) {}
+        }
+      }
+      window.addEventListener('load', initAmbient3D);
+
+      const ICONS = {
+        text: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg>',
+        doc: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>',
+        web: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+        img: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>',
+        swap: '<svg class="ico" viewBox="0 0 24 24"><path d="M7 10l-4-4 4-4M3 6h18M17 14l4 4-4 4M21 18H3"/></svg>',
+        copy: '<svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        speak: '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>',
+        download: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>',
+        trash: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+        book: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        split: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>',
+        sun: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+        moon: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>',
+        menu: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+        upload: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+        send: '<svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>'
+      };
+
+      const LANGUAGES = [
+        { code: 'vi', vi: 'Tiếng Việt', en: 'Vietnamese' },
+        { code: 'en', vi: 'Tiếng Anh', en: 'English' },
+        { code: 'zh-CN', vi: 'Tiếng Trung (Giản thể)', en: 'Chinese (Simplified)' },
+        { code: 'zh-TW', vi: 'Tiếng Trung (Phồn thể)', en: 'Chinese (Traditional)' },
+        { code: 'ru', vi: 'Tiếng Nga', en: 'Russian' },
+        { code: 'ja', vi: 'Tiếng Nhật', en: 'Japanese' },
+        { code: 'ko', vi: 'Tiếng Hàn', en: 'Korean' },
+        { code: 'fr', vi: 'Tiếng Pháp', en: 'French' },
+        { code: 'de', vi: 'Tiếng Đức', en: 'German' },
+        { code: 'es', vi: 'Tiếng Tây Ban Nha', en: 'Spanish' },
+        { code: 'it', vi: 'Tiếng Ý', en: 'Italian' },
+        { code: 'pt', vi: 'Tiếng Bồ Đào Nha', en: 'Portuguese' },
+        { code: 'th', vi: 'Tiếng Thái', en: 'Thai' },
+        { code: 'id', vi: 'Tiếng Indonesia', en: 'Indonesian' },
+        { code: 'ar', vi: 'Tiếng Ả Rập (RTL)', en: 'Arabic (RTL)' },
+        { code: 'hi', vi: 'Tiếng Hindi', en: 'Hindi' }
+      ];
+
+      const DOMAINS = [
+        { id: 'general', vi: 'Tổng quát', en: 'General' },
+        { id: 'academic', vi: 'Học thuật & Nghiên cứu', en: 'Academic & Research' },
+        { id: 'admin', vi: 'Hành chính & Công văn', en: 'Administrative' },
+        { id: 'tech', vi: 'Công nghệ & Phần mềm', en: 'IT & Software' },
+        { id: 'engineering', vi: 'Kỹ thuật & Kiến trúc', en: 'Engineering & CAD' },
+        { id: 'community', vi: 'Cộng đồng & Câu lạc bộ', en: 'Community & Clubs' },
+        { id: 'education', vi: 'Giáo dục & Đào tạo', en: 'Education' },
+        { id: 'business', vi: 'Kinh doanh & Thương mại', en: 'Business' },
+        { id: 'finance', vi: 'Tài chính & Kế toán', en: 'Finance' },
+        { id: 'law', vi: 'Quy chế & Pháp quy', en: 'Governance' },
+        { id: 'medical', vi: 'Y tế & Sức khỏe', en: 'Medical' },
+        { id: 'environment', vi: 'Môi trường & Xanh', en: 'Environment' },
+        { id: 'culture', vi: 'Văn hóa & Lịch sử', en: 'Culture & History' },
+        { id: 'media', vi: 'Truyền thông & Báo chí', en: 'Media' },
+        { id: 'logistics', vi: 'Logistics & Chuỗi cung ứng', en: 'Logistics' },
+        { id: 'agriculture', vi: 'Nông nghiệp & Thực phẩm', en: 'Agriculture' },
+        { id: 'energy', vi: 'Năng lượng & Hạ tầng', en: 'Energy' },
+        { id: 'hr', vi: 'Nhân sự & Tổ chức', en: 'HR & Org' },
+        { id: 'science', vi: 'Khoa học tự nhiên', en: 'Sciences' },
+        { id: 'literature', vi: 'Văn học & Nghệ thuật', en: 'Literature' }
+      ];
+
+      const STYLES = [
+        { id: 'standard', vi: 'Văn phong: Phổ thông', en: 'Tone: Standard' },
+        { id: 'academic', vi: 'Văn phong: Học thuật', en: 'Tone: Academic' },
+        { id: 'formal', vi: 'Văn phong: Hành chính', en: 'Tone: Formal' },
+        { id: 'club', vi: 'Văn phong: Truyền thông câu lạc bộ', en: 'Tone: Community' }
+      ];
+
+      const FAQS = [
+        {
+          q_vi: 'Dịch thuật Word Bridge có lưu lại văn bản hoặc tài liệu tôi đã dịch không?',
+          q_en: 'Does Word Bridge Translation store my translated texts or uploaded documents?',
+          a_vi: 'Tuyệt đối không. Toàn bộ quá trình xử lý diễn ra trực tiếp trên bộ nhớ tạm trong phiên làm việc hiện tại. Khi đóng trang hoặc bấm xóa, nội dung biến mất hoàn toàn.',
+          a_en: 'Never. All processing occurs transiently in memory during your active session with zero history storage.'
+        },
+        {
+          q_vi: 'Tính năng Khóa thuật ngữ riêng hoạt động như thế nào?',
+          q_en: 'How does Custom Glossary Locking work?',
+          a_vi: 'Bạn nhập danh sách tên riêng, tên câu lạc bộ hoặc thuật ngữ cố định phân cách bằng dấu phẩy (ví dụ: Word Bridge, Sky First). Hệ thống tự khóa các cụm từ này trước khi dịch và khôi phục nguyên văn trong bản dịch.',
+          a_en: 'Enter comma-separated proper nouns or acronyms (e.g., Word Bridge, Sky First, SFEC) to lock them verbatim through translation.'
+        },
+        {
+          q_vi: 'Dịch tài liệu hỗ trợ những định dạng nào?',
+          q_en: 'Which document formats are supported?',
+          a_vi: 'Hỗ trợ TXT, CSV, MD trực tiếp trong bản xem trước này và mở rộng PDF, DOCX, PPTX, XLSX (tối đa 50 MB) trên bản máy chủ triển khai chính thức.',
+          a_en: 'Supports TXT, CSV, MD directly in this preview, expanding to PDF, DOCX, PPTX, and XLSX (up to 50 MB) in production.'
+        },
+        {
+          q_vi: 'Tôi cần liên hệ góp ý hoặc báo lỗi qua kênh nào?',
+          q_en: 'Where can I report an issue or send feedback?',
+          a_vi: 'Sử dụng mục Phản hồi ở thanh điều hướng hoặc gửi email về địa chỉ chính thức duy nhất: wordbridge.education@gmail.com.',
+          a_en: 'Use the Feedback page or email our sole official support inbox: wordbridge.education@gmail.com.'
+        }
+      ];
+
+      const state = {
+        uiLang: 'vi',
+        view: 'text',
+        sourceLang: 'vi',
+        targetLang: 'en',
+        domain: 'general',
+        style: 'standard',
+        showGlossary: false,
+        glossaryInput: 'Word Bridge, Sky First, SFEC',
+        showCompare: false,
+        sourceText: '',
+        translatedText: '',
+        translating: false,
+        docFileName: '',
+        docSourceText: '',
+        docTranslatedText: '',
+        webUrl: '',
+        webError: '',
+        webPreviewDone: false,
+        imgPreviewUrl: '',
+        imgFileName: '',
+        faqQuery: '',
+        openFaq: 0,
+        mobileOpen: false
+      };
+
+      function esc(str = '') {
+        return String(str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function toast(msg, kind = '') {
+        const host = document.getElementById('toast-host');
+        const el = document.createElement('div');
+        el.className = 'toast ' + kind;
+        el.textContent = msg;
+        host.appendChild(el);
+        setTimeout(() => el.remove(), 3400);
+      }
+
+      function countWords(s) {
+        const t = String(s || '').trim();
+        return t ? t.split(/\s+/).length : 0;
+      }
+
+      function protectGlossary(text, glossaryRaw) {
+        const terms = String(glossaryRaw || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter((x) => x.length >= 2)
+          .sort((a, b) => b.length - a.length);
+        const tokens = [];
+        let out = text;
+        terms.forEach((term, idx) => {
+          const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          out = out.replace(re, (matched) => {
+            const key = `__WBTERM${idx}_${tokens.length}__`;
+            tokens.push({ key, value: matched });
+            return key;
+          });
+        });
+        return { protectedText: out, tokens };
+      }
+
+      function restoreGlossary(text, tokens) {
+        let out = text;
+        for (const t of tokens) out = out.split(t.key).join(t.value);
+        return out;
+      }
+
+      async function translateChunkLive(chunk, src, tgt) {
+        if (!chunk.trim()) return '';
+        if (src === tgt) return chunk;
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(src)}|${encodeURIComponent(tgt)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const translated = data?.responseData?.translatedText;
+        if (!translated) throw new Error('Empty');
+        return translated;
+      }
+
+      async function runTranslation(rawText, src, tgt) {
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const apiRes = await fetch('/api/translate/text', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: rawText,
+                sourceLang: src,
+                targetLang: tgt,
+                domain: state.domain,
+                style: state.style,
+                glossary: state.glossaryInput
+              })
+            });
+            if (apiRes.ok) {
+              const payload = await apiRes.json();
+              if (payload && typeof payload.translatedText === 'string') {
+                return payload.translatedText;
+              }
+            }
+          } catch (_) {
+            /* Fall back to direct translation if previewed without server */
+          }
+        }
+        const { protectedText, tokens } = protectGlossary(rawText, state.glossaryInput);
+        const paragraphs = protectedText.split(/\n+/);
+        const results = [];
+        for (const para of paragraphs) {
+          if (!para.trim()) { results.push(''); continue; }
+          const parts = para.match(/.{1,440}(\s|$)/g) || [para];
+          const translatedParts = [];
+          for (const part of parts) {
+            translatedParts.push(await translateChunkLive(part.trim(), src, tgt));
+          }
+          results.push(translatedParts.join(' '));
+        }
+        return restoreGlossary(results.join('\n\n'), tokens);
+      }
+
+      function copyText(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => toast(state.uiLang === 'vi' ? 'Đã sao chép bản dịch.' : 'Copied to clipboard.', 'ok'),
+            () => fallbackCopy(text)
+          );
+        } else fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          toast(state.uiLang === 'vi' ? 'Đã sao chép bản dịch.' : 'Copied to clipboard.', 'ok');
+        } catch (_) {
+          toast(state.uiLang === 'vi' ? 'Không thể sao chép.' : 'Copy failed.', 'err');
+        }
+        ta.remove();
+      }
+
+      function speakText(text, langCode) {
+        if (!text || !('speechSynthesis' in window)) {
+          toast(state.uiLang === 'vi' ? 'Trình duyệt không hỗ trợ đọc văn bản.' : 'Speech unavailable.', 'err');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = langCode;
+        window.speechSynthesis.speak(u);
+      }
+
+      function downloadTxt(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }
+
+      const LEGAL_DOCS = {"dksd": {"short_vi": "Điều khoản sử dụng", "short_en": "Terms of Use", "title_vi": "Điều khoản Sử dụng Dịch vụ — Dịch thuật Word Bridge", "title_en": "Terms of Use — Word Bridge Translation", "updated": "19/12/2026", "version": "Phiên bản 2.0", "sections": [["Điều 1. Phạm vi áp dụng và sự chấp thuận của người sử dụng", ["Điều khoản sử dụng này thiết lập thỏa thuận pháp lý có hiệu lực ràng buộc giữa người sử dụng và đội ngũ phát triển nền tảng Dịch thuật Word Bridge thuộc hệ sinh thái giáo dục cộng đồng Word Bridge. Khi bạn truy cập giao diện dịch thuật, nhập văn bản nguồn, tải lên tệp tài liệu, kiểm tra đường dẫn trang web, tải lên hình ảnh hoặc gửi ý kiến phản hồi qua bất kỳ thiết bị nào, bạn xác nhận rằng mình đã đọc kỹ, hiểu đầy đủ và hoàn toàn đồng ý tuân thủ mọi nội dung quy định tại văn bản này cùng với Chính sách Quyền riêng tư, Chính sách Xử lý Dữ liệu và Chính sách Bảo mật đi kèm.", "Trường hợp bạn sử dụng nền tảng dưới tư cách đại diện cho một câu lạc bộ sinh viên, nhóm nghiên cứu, tổ chức xã hội, trường học hoặc đơn vị phi lợi nhuận, bạn cam đoan rằng mình có đầy đủ thẩm quyền thay mặt tổ chức đó chấp thuận các điều khoản này. Nếu bạn không đồng ý với bất kỳ điều khoản nào, vui lòng dừng truy cập và không tiếp tục sử dụng các tính năng dịch thuật trên hệ thống."]], ["Điều 2. Bản chất dịch vụ miễn phí và định hướng phục vụ cộng đồng", ["Dịch thuật Word Bridge được xây dựng và vận hành theo mô hình dịch vụ công nghệ phục vụ cộng đồng, hoàn toàn miễn phí sử dụng đối với mọi cá nhân, học sinh, sinh viên, giảng viên, tình nguyện viên và câu lạc bộ. Hệ thống không áp đặt phí đăng ký tài khoản, không giới hạn tính năng cốt lõi theo gói trả phí, không chèn quảng cáo gây xao nhãng và không thương mại hóa dữ liệu đầu vào của người dùng dưới bất kỳ hình thức nào.", "Mục tiêu dài hạn của nền tảng là thu hẹp rào cản ngôn ngữ trong học tập, nghiên cứu khoa học, trao đổi văn hóa và điều phối hoạt động cộng đồng. Nền tảng hỗ trợ bốn nhóm công cụ chủ lực gồm dịch văn bản theo hai mươi lĩnh vực chuyên ngành, dịch tài liệu trên bộ nhớ tạm, hỗ trợ kiểm tra và dịch nội dung trang web công khai, và dịch văn bản xuất hiện trong hình ảnh. Đội ngũ phát triển bảo lưu quyền nâng cấp, điều chỉnh hoặc mở rộng danh mục ngôn ngữ và lĩnh vực chuyên ngành nhằm nâng cao chất lượng dịch thuật theo từng giai đoạn."]], ["Điều 3. Quyền và nghĩa vụ hợp pháp của người sử dụng", ["Người sử dụng có toàn quyền khai thác miễn phí các công cụ dịch thuật, tùy chỉnh bộ từ điển thuật ngữ riêng theo từng phiên làm việc, lựa chọn văn phong phù hợp, sử dụng tính năng đối chiếu song song từng đoạn, sao chép hoặc tải xuống bản dịch để phục vụ mục đích học tập, nghiên cứu, biên tập nội dung và công việc hợp pháp của mình.", "Song song với các quyền lợi trên, người sử dụng có nghĩa vụ tự chịu trách nhiệm hoàn toàn trước pháp luật về nguồn gốc, tính chính xác và tính hợp pháp của mọi văn bản, tài liệu, đường dẫn hoặc hình ảnh đưa vào hệ thống. Người sử dụng cam kết chỉ gửi lên các nội dung mà mình sở hữu bản quyền, có giấy phép sử dụng hợp lệ hoặc thuộc phạm vi được pháp luật cho phép sao chép và chuyển ngữ. Nền tảng không thực hiện nghĩa vụ kiểm duyệt trước về mặt pháp lý đối với nội dung do người dùng tự khởi tạo."]], ["Điều 4. Quy định cụ thể cho từng công cụ và bộ khóa thuật ngữ", ["Đối với tính năng dịch văn bản, mỗi phiên dịch hỗ trợ tối đa mười lăm nghìn ký tự nhằm đảm bảo tốc độ phản hồi ổn định và trải nghiệm mượt mà. Người dùng có thể thiết lập cặp từ khóa thuật ngữ riêng để giữ nguyên tên tổ chức, danh xưng câu lạc bộ, mã học phần hoặc thuật ngữ chuyên ngành thống nhất xuyên suốt toàn bộ bản dịch. Bộ thuật ngữ này chỉ tồn tại trong phiên làm việc hiện tại trên trình duyệt và tự động xóa sạch khi tải lại trang.", "Đối với tính năng dịch tài liệu, hệ thống chỉ tiếp nhận các định dạng văn bản chuẩn trong giới hạn dung lượng quy định và thực hiện phân tách, chuyển ngữ trực tiếp trên bộ nhớ tạm. Đối với tính năng dịch trang web, người dùng chỉ được phép nhập các địa chỉ công khai sử dụng giao thức an toàn và không thuộc hệ thống mạng nội bộ hay trang yêu cầu đăng nhập riêng tư. Đối với tính năng dịch hình ảnh, hệ thống chỉ xử lý ảnh tĩnh hợp lệ nhằm trích xuất và chuyển ngữ văn bản hiển thị, không phục vụ nhận dạng khuôn mặt hay phân tích sinh trắc học."]], ["Điều 5. Quyền sở hữu trí tuệ và tài sản thương hiệu", ["Người sử dụng giữ trọn vẹn quyền sở hữu trí tuệ đối với nội dung gốc mà mình nhập vào cũng như bản dịch được tạo ra từ nội dung đó trong phạm vi pháp luật quy định. Dịch thuật Word Bridge không đòi hỏi bất kỳ quyền sở hữu, quyền cấp phép lại hay quyền khai thác thương mại nào đối với văn bản hoặc tài liệu của bạn.", "Ngược lại, toàn bộ thiết kế giao diện, bố cục thị giác, biểu tượng cầu đỏ và quyển sách mở màu xanh ngọc, tên gọi Dịch thuật Word Bridge, hệ thống mã nguồn giao diện, cấu trúc trải nghiệm người dùng và các tài liệu hướng dẫn thuộc quyền sở hữu của hệ sinh thái Word Bridge. Mọi hành vi sao chép nguyên vẹn giao diện để mạo danh thương hiệu, gây nhầm lẫn cho cộng đồng hoặc sử dụng biểu trưng Word Bridge cho mục đích thương mại khi chưa có văn bản chấp thuận chính thức đều bị nghiêm cấm."]], ["Điều 6. Các hành vi bị nghiêm cấm khi truy cập hệ thống", ["Nhằm duy trì môi trường công nghệ lành mạnh và công bằng cho toàn bộ cộng đồng, người sử dụng tuyệt đối không được thực hiện các hành vi sau: sử dụng nền tảng để dịch, phát tán hoặc hỗ trợ nội dung vi phạm pháp luật Việt Nam và điều ước quốc tế, nội dung kích động bạo lực, thù hận, lừa đảo, xâm phạm an ninh quốc gia hoặc quyền lợi hợp pháp của trẻ em.", "Người sử dụng không được triển khai công cụ tự động hóa gửi yêu cầu hàng loạt với tần suất bất thường nhằm gây quá tải tài nguyên chung; không được cố ý tải lên tệp tin chứa mã độc, tệp giả mạo định dạng hoặc cấu trúc gây lỗi tràn bộ nhớ; không được lợi dụng tính năng kiểm tra đường dẫn để dò quét cổng mạng, truy vấn địa chỉ nội bộ hoặc tấn công hệ thống thứ ba. Khi phát hiện dấu hiệu lạm dụng, hệ thống có quyền áp dụng cơ chế giới hạn tốc độ tạm thời hoặc từ chối phục vụ tự động mà không cần thông báo trước."]], ["Điều 7. Giới hạn trách nhiệm pháp lý và khuyến cáo thẩm định chuyên môn", ["Mặc dù Dịch thuật Word Bridge liên tục tối ưu hóa độ chính xác ngữ nghĩa, văn phong và thuật ngữ chuyên ngành, bản dịch tự động vẫn có thể phát sinh sai lệch tinh tế về ngữ cảnh văn hóa, sắc thái pháp lý hoặc quy ước kỹ thuật đặc thù. Do đó, nền tảng được cung cấp theo nguyên trạng hiện có và không cấu thành cam kết bảo đảm tuyệt đối không sai sót cho mọi tình huống sử dụng.", "Người sử dụng có trách nhiệm tự rà soát, biên tập và đối chiếu lại kết quả dịch trước khi phát hành chính thức. Đặc biệt đối với các tài liệu mang tính ràng buộc cao như hợp đồng thương mại, hồ sơ tố tụng, chẩn đoán y khoa, đơn thuốc, báo cáo kiểm toán, hướng dẫn an toàn kỹ thuật hoặc văn bản hành chính nhà nước, bạn bắt buộc phải tham vấn biên dịch viên chuyên nghiệp hoặc chuyên gia có chứng chỉ hành nghề tương ứng. Hệ sinh thái Word Bridge không chịu trách nhiệm đối với bất kỳ thiệt hại trực tiếp, gián tiếp, ngẫu nhiên hoặc hệ quả nào phát sinh từ việc sử dụng bản dịch tự động mà không qua bước kiểm chứng chuyên môn."]], ["Điều 8. Tính liên tục của dịch vụ và sửa đổi điều khoản", ["Đội ngũ kỹ thuật luôn nỗ lực duy trì thời gian hoạt động ổn định cho nền tảng, tuy nhiên quá trình bảo trì định kỳ, nâng cấp mô hình ngôn ngữ hoặc sự cố khách quan từ hạ tầng viễn thông quốc tế có thể làm gián đoạn truy cập trong thời gian ngắn. Chúng tôi không chịu trách nhiệm bồi thường cho các gián đoạn nằm ngoài khả năng kiểm soát hợp lý.", "Điều khoản sử dụng này có thể được rà soát và cập nhật định kỳ để phản ánh các tính năng mới hoặc yêu cầu tuân thủ pháp luật hiện hành. Mọi bản cập nhật sẽ được công bố công khai trực tiếp tại trang Điều khoản sử dụng kèm ngày hiệu lực mới nhất. Việc bạn tiếp tục sử dụng nền tảng sau thời điểm công bố đồng nghĩa với việc chấp thuận các nội dung đã điều chỉnh."]], ["Điều 9. Luật điều chỉnh và đầu mối liên hệ chính thức", ["Điều khoản sử dụng này được giải thích và điều chỉnh theo quy định của pháp luật nước Cộng hòa Xã hội Chủ nghĩa Việt Nam. Mọi vướng mắc, khiếu nại hoặc đề xuất hợp tác cộng đồng sẽ được ưu tiên giải quyết trên tinh thần thiện chí, minh bạch và tôn trọng lẫn nhau.", "Mọi yêu cầu liên quan đến Điều khoản sử dụng xin gửi về địa chỉ thư điện tử hỗ trợ chính thức duy nhất của nền tảng là wordbridge.education@gmail.com. Chúng tôi trân trọng mọi đóng góp xây dựng giúp Dịch thuật Word Bridge ngày càng hoàn thiện và phục vụ cộng đồng hiệu quả hơn."]]]}, "qrt": {"short_vi": "Quyền riêng tư", "short_en": "Privacy Policy", "title_vi": "Chính sách Quyền riêng tư — Dịch thuật Word Bridge", "title_en": "Privacy Policy — Word Bridge Translation", "updated": "19/12/2026", "version": "Phiên bản 2.0", "sections": [["Điều 1. Triết lý cốt lõi về quyền riêng tư tuyệt đối", ["Tại Dịch thuật Word Bridge, quyền riêng tư của người sử dụng không phải là một tùy chọn phụ mà là nguyên tắc thiết kế nền tảng ngay từ dòng mã đầu tiên. Nền tảng vận hành theo cam kết Không Lưu Trữ Dữ Liệu Người Dùng (Zero User Data Storage), bảo đảm rằng mọi suy nghĩ, tài liệu học tập, văn bản nghiên cứu hay thông tin trao đổi cá nhân mà bạn đưa vào dịch thuật đều thuộc về riêng bạn.", "Chúng tôi tin rằng một công cụ ngôn ngữ phục vụ cộng đồng phải tạo dựng được sự an tâm hoàn toàn để học sinh, sinh viên, giảng viên và các câu lạc bộ có thể tự tin làm việc mà không phải lo lắng nội dung của mình bị ghi âm thầm, bị lập hồ sơ hành vi hoặc bị tái sử dụng cho mục đích quảng cáo thương mại."]], ["Điều 2. Danh mục thông tin nền tảng tuyệt đối không thu thập", ["Khi bạn sử dụng các công cụ dịch văn bản, dịch tài liệu, dịch trang web hoặc dịch hình ảnh, Dịch thuật Word Bridge không yêu cầu đăng ký tài khoản, không yêu cầu cung cấp họ tên, số điện thoại, số căn cước, địa chỉ cư trú, thông tin thanh toán hay bất kỳ dữ liệu định danh cá nhân nào.", "Nền tảng không sử dụng bộ lưu trữ dài hạn trên trình duyệt như bộ nhớ cục bộ hay tệp nhận dạng theo dõi để ghi lại lịch sử dịch của bạn. Hệ thống cũng không tích hợp mã theo dõi quảng cáo của bên thứ ba, không tạo dấu vân tay thiết bị, không thu thập vị trí địa lý chính xác và không xây dựng biểu đồ sở thích cá nhân từ các từ khóa hay đoạn văn bản bạn đã dịch."]], ["Điều 3. Vòng đời tức thời của nội dung trong quá trình dịch thuật", ["Toàn bộ văn bản nguồn, bản dịch đầu ra, danh sách thuật ngữ khóa tạm thời, nội dung tài liệu tải lên và dữ liệu hình ảnh chỉ tồn tại tạm thời trong bộ nhớ truy cập ngẫu nhiên của phiên làm việc đang mở. Ngay khi quá trình chuyển ngữ hoàn tất và kết quả được hiển thị trên màn hình thiết bị của bạn, hệ thống không ghi bản sao nào vào cơ sở dữ liệu hay ổ đĩa lưu trữ lâu dài.", "Khi bạn nhấn nút xóa nội dung, chuyển sang tài liệu mới hoặc đóng thẻ trình duyệt, toàn bộ dữ liệu trong phiên làm việc trước đó sẽ được giải phóng hoàn toàn khỏi bộ nhớ. Chính vì cơ chế này, nền tảng không thể và cũng không bao giờ khôi phục lại lịch sử dịch cũ của bạn sau khi phiên làm việc đã kết thúc. Bạn vui lòng chủ động sao chép hoặc tải xuống bản dịch cần giữ lại trước khi rời khỏi trang."]], ["Điều 4. Quyền riêng tư đối với tệp tài liệu, hình ảnh và đường dẫn", ["Đối với tệp tài liệu định dạng văn bản mà bạn chọn từ thiết bị, hệ thống đọc trực tiếp luồng dữ liệu trên bộ nhớ tạm để tách đoạn và chuyển ngữ mà không lưu trữ tệp gốc lên kho lưu trữ tệp tin. Đối với hình ảnh tải lên, ảnh chỉ được hiển thị xem trước cục bộ ngay trên trình duyệt của bạn và phục vụ trích xuất văn bản tức thời trong một chu trình khép kín, tuyệt đối không lưu vào thư viện ảnh hay dùng làm mẫu huấn luyện.", "Đối với công cụ kiểm tra và dịch trang web, hệ thống chỉ tiếp nhận đường dẫn công khai bạn tự nguyện nhập vào, thực hiện kiểm tra an toàn định dạng và từ chối mọi địa chỉ mạng nội bộ nhằm tránh rủi ro lộ lọt thông tin hệ thống riêng tư của người dùng."]], ["Điều 5. Dữ liệu giao tiếp tự nguyện qua kênh phản hồi và hỗ trợ", ["Trường hợp duy nhất người sử dụng có thể chủ động cung cấp thông tin liên hệ là khi bạn gửi biểu mẫu Phản hồi hoặc trực tiếp gửi thư điện tử tới địa chỉ hỗ trợ chính thức wordbridge.education@gmail.com. Thông tin trong tình huống này chỉ bao gồm địa chỉ thư điện tử của bạn, phân loại vấn đề, tiêu đề và nội dung góp ý mà bạn tự nguyện soạn thảo.", "Dữ liệu thư phản hồi chỉ được đội ngũ phụ trách sử dụng cho mục đích duy nhất là tiếp nhận báo lỗi, phản hồi hỗ trợ kỹ thuật, bổ sung thuật ngữ chuyên ngành hoặc trao đổi hợp tác cộng đồng theo đúng yêu cầu của bạn. Chúng tôi cam kết không bán, không cho thuê, không trao đổi danh sách thư điện tử người dùng với bất kỳ bên thứ ba nào và không gửi thư quảng cáo tiếp thị ngoài phạm vi hỗ trợ."]], ["Điều 6. Quyền của người sử dụng đối với dữ liệu cá nhân", ["Phù hợp với các nguyên tắc bảo vệ dữ liệu cá nhân hiện hành, bạn luôn có quyền được thông báo minh bạch về cách thức nền tảng vận hành, quyền sử dụng dịch vụ ẩn danh hoàn toàn mà không cần khai báo danh tính, và quyền tự quyết định nội dung nào sẽ được đưa vào công cụ dịch.", "Riêng đối với các thư điện tử phản hồi mà bạn từng gửi tới hộp thư hỗ trợ chính thức, bạn có quyền yêu cầu kiểm tra lại nội dung đã gửi, yêu cầu đính chính thông tin liên hệ hoặc yêu cầu xóa vĩnh viễn toàn bộ chuỗi thư trao đổi khỏi hộp thư hỗ trợ bất kỳ lúc nào. Mọi yêu cầu hợp lệ sẽ được xác minh và thực hiện trong thời hạn sớm nhất, tối đa bảy ngày làm việc."]], ["Điều 7. Bảo vệ quyền riêng tư cho học sinh, sinh viên và tổ chức giáo dục", ["Vì hệ sinh thái Word Bridge phục vụ đông đảo học sinh, sinh viên, câu lạc bộ học thuật và tình nguyện viên trẻ tuổi, nền tảng chủ động loại bỏ hoàn toàn cơ chế thu thập hồ sơ cá nhân nhằm bảo vệ tối đa quyền riêng tư cho người học ở mọi lứa tuổi. Trẻ vị thành niên có thể sử dụng công cụ tra cứu và dịch thuật học tập dưới sự hướng dẫn của gia đình hoặc nhà trường mà không phải lo ngại bị thu thập thông tin cá nhân ngoài ý muốn.", "Chúng tôi đồng thời khuyến nghị các bạn học sinh, sinh viên và ban chủ nhiệm câu lạc bộ không nhập thông tin định danh nhạy cảm như số căn cước, mật khẩu tài khoản, mã thẻ ngân hàng hoặc hồ sơ sức khỏe riêng tư vào bất kỳ khung dịch trực tuyến nào khi chưa ẩn danh hóa thông tin đó trước."]], ["Điều 8. Dịch vụ ngôn ngữ trung gian và liên kết bên ngoài", ["Trong quá trình thực hiện lệnh dịch trực tuyến, đoạn văn bản nguồn cần chuyển ngữ sẽ được truyền qua kết nối mã hóa an toàn tới cổng xử lý ngôn ngữ để nhận lại bản dịch tương ứng. Nền tảng luôn áp dụng nguyên tắc tối thiểu hóa dữ liệu khi truyền tải, chỉ gửi đúng nội dung cần dịch và cặp mã ngôn ngữ mà không đính kèm thông tin định danh cá nhân của bạn.", "Giao diện nền tảng có thể chứa liên kết giới thiệu tới trang chủ hệ sinh thái Word Bridge hoặc các tài nguyên học tập hữu ích. Khi bạn nhấp vào liên kết rời khỏi trang dịch thuật, vui lòng tham khảo chính sách quyền riêng tư áp dụng riêng tại điểm đến tương ứng."]], ["Điều 9. Cập nhật chính sách và đầu mối giải đáp quyền riêng tư", ["Chính sách Quyền riêng tư này có thể được bổ sung định kỳ nhằm gia tăng mức độ minh bạch hoặc thích ứng với quy định pháp luật mới về bảo vệ dữ liệu cá nhân. Mọi thay đổi đều sẽ duy trì nguyên tắc cốt lõi là tôn trọng quyền riêng tư và không thương mại hóa dữ liệu người dùng.", "Nếu bạn có bất kỳ câu hỏi, góp ý hoặc yêu cầu thực thi quyền riêng tư nào, xin vui lòng liên hệ trực tiếp qua địa chỉ thư điện tử duy nhất của nền tảng: wordbridge.education@gmail.com."]]]}, "xldl": {"short_vi": "Xử lý dữ liệu", "short_en": "Data Processing", "title_vi": "Chính sách Xử lý Dữ liệu — Dịch thuật Word Bridge", "title_en": "Data Processing Policy — Word Bridge Translation", "updated": "19/12/2026", "version": "Phiên bản 2.0", "sections": [["Điều 1. Mục đích, phạm vi và nguyên tắc nền tảng trong xử lý dữ liệu", ["Chính sách Xử lý Dữ liệu này mô tả chi tiết, minh bạch toàn bộ vòng đời kỹ thuật của dữ liệu kể từ thời điểm người sử dụng khởi tạo một yêu cầu dịch thuật cho đến khi kết quả được hoàn trả và bộ nhớ được giải phóng. Văn bản này áp dụng thống nhất cho mọi thao tác trên Dịch thuật Word Bridge, bao gồm dịch văn bản, dịch tài liệu, kiểm tra đường dẫn trang web, dịch hình ảnh và gửi biểu mẫu phản hồi.", "Mọi quy trình xử lý dữ liệu đều tuân thủ nghiêm ngặt bốn nguyên tắc cốt lõi: đúng mục đích (chỉ xử lý để tạo ra bản dịch theo yêu cầu trực tiếp của người dùng), tối thiểu hóa dữ liệu (chỉ tiếp nhận đúng phần nội dung và tham số ngôn ngữ cần thiết), xử lý tức thời không lưu trữ (xử lý hoàn toàn trên bộ nhớ tạm và không ghi xuống kho lưu trữ cố định), và minh bạch trách nhiệm giải trình trước cộng đồng."]], ["Điều 2. Phân loại luồng dữ liệu đầu vào theo từng chế độ dịch thuật", ["Luồng dữ liệu thứ nhất là dữ liệu văn bản trực tiếp: bao gồm chuỗi ký tự do người dùng nhập hoặc dán vào khung nguồn, mã ngôn ngữ nguồn và đích, lựa chọn lĩnh vực chuyên ngành, lựa chọn văn phong hiển thị và danh sách cặp thuật ngữ khóa do người dùng tự khai báo trong phiên làm việc.", "Luồng dữ liệu thứ hai là dữ liệu tệp tài liệu: bao gồm các tệp văn bản chuẩn như tệp văn bản thuần túy, tệp bảng dữ liệu phân tách bằng dấu phẩy hoặc tệp văn bản có cấu trúc nhẹ được đọc trực tiếp thành chuỗi văn bản trên bộ nhớ tạm của trình duyệt để tách đoạn và chuyển ngữ. Luồng dữ liệu thứ ba là địa chỉ liên kết công khai phục vụ kiểm tra định dạng hợp lệ và loại trừ mạng nội bộ. Luồng dữ liệu thứ tư là tệp ảnh tĩnh hợp lệ phục vụ hiển thị xem trước cục bộ và chuẩn bị trích xuất văn bản hiển thị trong ảnh. Luồng dữ liệu thứ năm là thông tin phản hồi tự nguyện do người dùng chủ động gửi tới hộp thư hỗ trợ."]], ["Điều 3. Quy trình xử lý trực tiếp trên bộ nhớ tạm và cơ chế tự giải phóng", ["Khi người dùng nhấn nút thực hiện dịch thuật, văn bản đầu vào được kiểm tra độ dài hợp lệ và áp dụng cơ chế bảo vệ thuật ngữ bằng thẻ thay thế tạm thời ngay tại bộ nhớ làm việc. Tiếp theo, văn bản dài được phân tách hợp lý theo từng đoạn văn và cụm câu chuẩn nhằm bảo toàn cấu trúc xuống dòng cũng như độ mạch lạc ngữ nghĩa.", "Các cụm văn bản sau đó được chuyển ngữ qua kết nối mã hóa an toàn và khôi phục nguyên vẹn các thuật ngữ đã khóa trước khi kết xuất ra khung bản dịch cùng bảng đối chiếu từng đoạn song song. Xuyên suốt toàn bộ chuỗi thao tác này, dữ liệu chỉ nằm trong vùng nhớ tạm của phiên chạy hiện tại. Nền tảng không ghi bản ghi nội dung vào cơ sở dữ liệu quan hệ, không lưu bản sao tệp tin vào kho đối tượng và không tạo tệp đệm tồn lưu sau khi phiên làm việc khép lại."]], ["Điều 4. Giới hạn dung lượng, định dạng tệp và cơ chế tiền kiểm an toàn", ["Để duy trì hiệu năng ổn định và bảo vệ tài nguyên chung cho toàn bộ người sử dụng, hệ thống áp dụng các ngưỡng kiểm soát kỹ thuật rõ ràng ngay từ bước tiếp nhận: văn bản dịch trực tiếp giới hạn tối đa mười lăm nghìn ký tự mỗi lượt; tệp tài liệu tải lên giới hạn tối đa hai mươi megabyte và chỉ chấp nhận định dạng văn bản hợp lệ; hình ảnh tải lên giới hạn tối đa mười megabyte và chỉ chấp nhận các định dạng ảnh tĩnh phổ biến theo chuẩn quốc tế.", "Mọi tệp tin vượt quá ngưỡng dung lượng, sai lệch định dạng khai báo hoặc chứa cấu trúc không hợp lệ sẽ bị từ chối ngay tại lớp tiền kiểm phía trình duyệt trước khi bước vào quy trình xử lý tiếp theo, giúp tiết kiệm băng thông và ngăn ngừa rủi ro phát sinh sự cố bộ nhớ."]], ["Điều 5. Nhật ký kỹ thuật tối giản và nguyên tắc không ghi nội dung", ["Trong quá trình vận hành hạ tầng mạng ở mức tổng thể, các thành phần định tuyến kết nối có thể phát sinh thông số đo lường hiệu năng tổng hợp như mã trạng thái phản hồi, thời gian xử lý trung bình hoặc số lượng yêu cầu lỗi để đội ngũ kỹ thuật kịp thời phát hiện gián đoạn dịch vụ.", "Tuy nhiên, hệ thống được cấu hình nghiêm ngặt theo nguyên tắc không ghi nhận nội dung văn bản gốc, không ghi nhận bản dịch đầu ra, không ghi nhận tên tệp tài liệu cá nhân và không lưu giữ chuỗi thuật ngữ riêng của người dùng vào bất kỳ tệp nhật ký vận hành nào. Mọi chỉ số kỹ thuật nếu có đều mang tính tổng hợp, ẩn danh và không thể truy ngược về nội dung cụ thể của một cá nhân."]], ["Điều 6. Chuyển giao dữ liệu trong quá trình dịch và tiêu chuẩn tối thiểu hóa", ["Để cung cấp khả năng chuyển ngữ đa ngôn ngữ nhanh chóng cho cộng đồng mà không cần thu phí, yêu cầu dịch thuật có thể được định tuyến qua cổng dịch ngôn ngữ chuyên dụng đạt chuẩn mã hóa đường truyền. Dữ liệu gửi đi luôn được tinh giản ở mức tối đa: chỉ bao gồm đoạn văn bản cần chuyển ngữ và cặp mã ngôn ngữ nguồn – đích.", "Hệ thống không gắn kèm mã định danh người dùng, không gửi danh sách lịch sử phiên trước đó và không đồng bộ dữ liệu của bạn với bất kỳ mạng xã hội hay nền tảng phân tích hành vi thương mại nào."]], ["Điều 7. Thời hạn lưu giữ bằng không và quy trình xóa dữ liệu phản hồi", ["Đối với toàn bộ dữ liệu dịch thuật (văn bản, tài liệu, hình ảnh, bộ thuật ngữ), thời hạn lưu giữ trên hệ thống bằng không ngay sau khi kết quả được trả về và phiên làm việc đóng lại. Người dùng có thể nhấn nút xóa nội dung bất kỳ lúc nào để làm sạch ngay lập tức cả khung nguồn lẫn khung bản dịch trên màn hình.", "Đối với thư điện tử phản hồi gửi về wordbridge.education@gmail.com, dữ liệu chỉ được giữ lại trong hộp thư hỗ trợ trong khoảng thời gian cần thiết để xử lý xong yêu cầu góp ý hoặc báo lỗi, sau đó được rà soát và dọn dẹp định kỳ hoặc xóa ngay lập tức khi có yêu cầu bằng thư điện tử từ chính người gửi."]], ["Điều 8. Khuyến nghị quản trị dữ liệu nhạy cảm dành cho người sử dụng", ["Mặc dù Dịch thuật Word Bridge áp dụng cơ chế không lưu trữ dữ liệu nghiêm ngặt, việc bảo vệ thông tin tối mật vẫn đòi hỏi sự phối hợp chủ động từ phía người sử dụng. Trước khi đưa tài liệu vào bất kỳ công cụ dịch trực tuyến nào, bạn nên rà soát và loại bỏ hoặc thay thế bằng ký hiệu ẩn danh đối với các thông tin nhạy cảm như số tài khoản ngân hàng, mật khẩu, mã khóa truy cập bí mật, số định danh cá nhân hoặc bí mật kinh doanh chưa công bố.", "Tính năng Khóa thuật ngữ tích hợp sẵn trong nền tảng là giải pháp hữu ích giúp bạn thay thế tạm thời các tên riêng hoặc mã nội bộ trước khi dịch, đảm bảo vừa giữ đúng cấu trúc câu vừa tối ưu mức độ riêng tư cho tài liệu của tổ chức."]], ["Điều 9. Trách nhiệm giải trình và kênh tiếp nhận yêu cầu xử lý dữ liệu", ["Đội ngũ phát triển Dịch thuật Word Bridge chịu trách nhiệm định kỳ rà soát mã nguồn giao diện và luồng xử lý dữ liệu nhằm bảo đảm mọi tính năng mới được bổ sung đều tuân thủ tuyệt đối nguyên tắc không lưu trữ dữ liệu người dùng.", "Mọi câu hỏi kỹ thuật, yêu cầu làm rõ quy trình xử lý dữ liệu hoặc yêu cầu xóa thông tin liên hệ trong thư phản hồi xin vui lòng gửi trực tiếp tới địa chỉ thư điện tử chính thức duy nhất: wordbridge.education@gmail.com."]]]}, "csbm": {"short_vi": "Chính sách bảo mật", "short_en": "Security Policy", "title_vi": "Chính sách Bảo mật Hệ thống — Dịch thuật Word Bridge", "title_en": "Security Policy — Word Bridge Translation", "updated": "19/12/2026", "version": "Phiên bản 2.0", "sections": [["Điều 1. Cam kết kiến trúc bảo mật theo thiết kế", ["Chính sách Bảo mật này trình bày các tiêu chuẩn kỹ thuật, lớp phòng vệ chủ động và nguyên tắc vận hành an toàn thông tin được áp dụng tại Dịch thuật Word Bridge. Nền tảng được xây dựng theo triết lý Bảo mật theo Thiết kế (Security by Design), trong đó việc loại bỏ hoàn toàn cơ sở dữ liệu lưu trữ nội dung người dùng chính là lớp phòng thủ hiệu quả nhất nhằm triệt tiêu nguy cơ rò rỉ dữ liệu hàng loạt ngay từ gốc rễ.", "Khi không tồn tại kho dữ liệu chứa văn bản cá nhân, tài liệu tải lên hay lịch sử dịch của cộng đồng, bề mặt tấn công đối với quyền riêng tư của người sử dụng được thu hẹp xuống mức tối thiểu tuyệt đối."]], ["Điều 2. Bảo mật đường truyền mã hóa và tính toàn vẹn phiên làm việc", ["Toàn bộ kết nối giữa trình duyệt của người sử dụng và cổng xử lý ngôn ngữ đều bắt buộc sử dụng giao thức mã hóa đường truyền an toàn hiện đại nhằm ngăn chặn nguy cơ nghe lén, đánh cắp nội dung trên đường truyền công cộng hoặc chỉnh sửa dữ liệu trung gian bởi bên không có thẩm quyền.", "Giao diện ứng dụng được xây dựng hoàn toàn độc lập với mã hóa thoát ký tự nghiêm ngặt cho mọi dữ liệu hiển thị ra màn hình, ngăn chặn triệt để nguy cơ chèn mã kịch bản độc hại thông qua nội dung văn bản, tên tệp tin, từ khóa thuật ngữ hay đường dẫn do người dùng dán vào."]], ["Điều 3. Lớp bảo vệ an toàn cho tính năng dịch tài liệu", ["Khi người sử dụng nạp tệp tài liệu từ thiết bị cá nhân, hệ thống thực hiện kiểm tra đồng thời phần mở rộng định dạng và giới hạn dung lượng tối đa trước khi đọc nội dung. Chỉ các tệp văn bản thuần túy và bảng dữ liệu chuẩn mới được phép nạp vào bộ phân tích đoạn văn trên bộ nhớ tạm.", "Hệ thống tuyệt đối không thực thi mã lệnh nhúng trong tệp tin, không tự động kích hoạt siêu liên kết chứa trong văn bản tải lên và không lưu trữ bản sao tệp tin xuống đĩa cứng máy chủ. Sau khi hoàn tất xuất bản dịch định dạng văn bản sạch, toàn bộ vùng nhớ đệm chứa nội dung tệp được tự động thu hồi."]], ["Điều 4. Cơ chế chống truy cập mạng nội bộ và cô lập nội dung trang web", ["Đối với tính năng kiểm tra và dịch trang web, hệ thống áp dụng bộ lọc kiểm định địa chỉ nghiêm ngặt nhiều lớp nhằm ngăn chặn hành vi lợi dụng máy chủ để dò quét hoặc truy cập tài nguyên mạng riêng tư. Mọi đường dẫn không sử dụng giao thức web công khai chuẩn hoặc trỏ tới máy chủ cục bộ, dải địa chỉ mạng nội bộ hay tên miền nội bộ đều bị phát hiện và chặn đứng ngay lập tức kèm thông báo rõ ràng.", "Trong quá trình xử lý nội dung trang web công khai, các thành phần mã kịch bản động không an toàn, trình theo dõi ẩn và khung nhúng độc hại được loại bỏ để chỉ giữ lại phần nội dung văn bản thuần phục vụ chuyển ngữ, bảo vệ an toàn cho thiết bị của người sử dụng."]], ["Điều 5. Bảo mật xử lý hình ảnh và an toàn bộ nhớ trình duyệt", ["Khi người sử dụng chọn hình ảnh để chuẩn bị trích xuất và dịch chữ, tệp ảnh được kiểm tra định dạng hợp lệ trong nhóm ảnh tĩnh chuẩn và giới hạn dung lượng không vượt quá mười megabyte. Bản xem trước hình ảnh được hiển thị trực tiếp bằng luồng dữ liệu cục bộ trên trình duyệt của chính bạn mà không phát tán lên kho lưu trữ công cộng.", "Mọi tài nguyên bộ nhớ tạm tạo ra khi xuất tệp bản dịch hoặc xem trước tệp tin đều được gắn cơ chế thu hồi tự động ngay sau khi hoàn tất thao tác tải xuống, tránh tình trạng rò rỉ bộ nhớ trình duyệt hoặc lưu vết dữ liệu trên các thiết bị dùng chung tại thư viện, phòng máy trường học hay không gian làm việc mở."]], ["Điều 6. Phòng chống lạm dụng và bảo vệ tính ổn định hệ thống", ["Vì Dịch thuật Word Bridge được cung cấp miễn phí rộng rãi cho cộng đồng và các câu lạc bộ, nền tảng triển khai các biện pháp bảo vệ công bằng tài nguyên nhằm chống lại hành vi tấn công từ chối dịch vụ, gửi yêu cầu tự động hóa cường độ cao hoặc khai thác sai mục đích.", "Các cơ chế kiểm soát bao gồm giới hạn độ dài văn bản trên mỗi lượt dịch, kiểm soát trạng thái xử lý tuần tự tránh nhấn gửi trùng lặp, kiểm tra tính hợp lệ của biểu mẫu phản hồi và cơ chế xử lý lỗi an toàn không để lộ thông tin cấu trúc hạ tầng nội bộ ra bên ngoài khi có sự cố kết nối."]], ["Điều 7. Quản trị lỗ hổng, công bố có trách nhiệm và ứng phó sự cố", ["Đội ngũ kỹ thuật thường xuyên rà soát mã nguồn, cập nhật tiêu chuẩn bảo mật giao diện và kiểm tra các phụ thuộc kỹ thuật để sớm phát hiện và khắc phục các rủi ro tiềm ẩn. Chúng tôi khuyến khích cộng đồng chuyên gia an toàn thông tin, sinh viên công nghệ và người dùng tham gia chương trình công bố lỗ hổng có trách nhiệm.", "Nếu bạn phát hiện bất kỳ điểm yếu bảo mật, lỗi kiểm tra đầu vào hoặc hành vi bất thường nào trên hệ thống, vui lòng không khai thác mở rộng hay công bố công khai trước khi lỗ hổng được vá, mà hãy gửi mô tả chi tiết cho đội ngũ kỹ thuật. Chúng tôi cam kết xác nhận tiếp nhận trong vòng bốn mươi tám giờ làm việc, đánh giá mức độ ưu tiên và khắc phục nhanh chóng nhất có thể."]], ["Điều 8. Thực hành an toàn thông tin khuyến nghị cho người sử dụng", ["An toàn thông tin là trách nhiệm song hành giữa nền tảng cung cấp dịch vụ và người sử dụng. Khi thao tác trên máy tính công cộng hoặc thiết bị dùng chung, bạn nên nhấn nút xóa văn bản sau khi sao chép xong bản dịch và đóng hoàn toàn cửa sổ trình duyệt khi rời khỏi bàn làm việc.", "Người sử dụng đồng thời nên giữ trình duyệt và hệ điều hành ở phiên bản cập nhật mới nhất, thận trọng với các tiện ích mở rộng trình duyệt không rõ nguồn gốc có quyền đọc nội dung trang web, và chỉ tải lên những tài liệu đã được kiểm tra an toàn trước khi thao tác."]], ["Điều 9. Đầu mối tiếp nhận báo cáo bảo mật chính thức", ["Mọi báo cáo lỗ hổng bảo mật, cảnh báo sự cố an toàn thông tin hoặc đề xuất tăng cường phòng vệ cho Dịch thuật Word Bridge xin vui lòng gửi trực tiếp tới địa chỉ thư điện tử chính thức duy nhất của đội ngũ vận hành: wordbridge.education@gmail.com.", "Vui lòng ghi rõ tiêu đề liên quan đến vấn đề bảo mật kèm các bước tái hiện cụ thể để đội ngũ kỹ thuật có thể kiểm tra, phối hợp xử lý kịp thời và gửi thư phản hồi cảm ơn chính thức tới bạn."]]]}};
+
+      function renderChrome() {
+        const vi = state.uiLang === 'vi';
+        const brandSub = document.getElementById('brand-sub');
+        if (brandSub) brandSub.textContent = vi ? 'Nền tảng Dịch thuật Chuyên ngành' : 'Professional Translation Studio';
+
+        const navItems = [
+          { id: 'text', label: vi ? 'Studio Dịch' : 'Studio' },
+          { id: 'about', label: vi ? 'Giới thiệu' : 'About' },
+          { id: 'help', label: vi ? 'Trợ giúp' : 'Help' },
+          { id: 'qrt', label: vi ? 'Pháp lý' : 'Legal' },
+          { id: 'feedback', label: vi ? 'Phản hồi' : 'Feedback' }
+        ];
+        const isStudio = ['text', 'document', 'website', 'image'].includes(state.view);
+        const isLegal = ['dksd', 'qrt', 'xldl', 'csbm', 'privacy'].includes(state.view);
+        const html = navItems
+          .map((n) => {
+            const active = n.id === 'text' ? isStudio : (n.id === 'qrt' ? isLegal : state.view === n.id);
+            return `<button type="button" class="nav-item ${active ? 'active' : ''}" data-view="${n.id}">${n.label}</button>`;
+          })
+          .join('');
+        document.getElementById('top-nav').innerHTML = html;
+        document.getElementById('mobile-menu').innerHTML = html;
+        document.getElementById('mobile-menu').classList.toggle('hidden', !state.mobileOpen);
+
+        const footerRoot = document.getElementById('footer-root');
+        if (footerRoot) {
+          footerRoot.innerHTML = `
+            <div class="footer-grid">
+              <div>
+                <div class="footer-brand">
+                  <svg viewBox="0 0 104 66" role="img" aria-label="Word Bridge Logo">
+                    <g transform="translate(2, 2)">
+                      <path d="M8 38 C24 6, 76 6, 92 38" fill="none" stroke="#C92F1C" stroke-width="5.5" stroke-linecap="round"/>
+                      <line x1="33" y1="18" x2="33" y2="38" stroke="#C92F1C" stroke-width="4.5" stroke-linecap="round"/>
+                      <line x1="50" y1="13" x2="50" y2="38" stroke="#C92F1C" stroke-width="5" stroke-linecap="round"/>
+                      <line x1="67" y1="18" x2="67" y2="38" stroke="#C92F1C" stroke-width="4.5" stroke-linecap="round"/>
+                      <path d="M4 42 Q27 33 50 43 Q73 33 96 42 L92 52 Q71 43 50 53 Q29 43 8 52 Z" fill="#5AABA9"/>
+                      <path d="M2 53 Q26 45 50 55 Q74 45 98 53 L95 59 Q73 50 50 60 Q27 50 5 59 Z" fill="#146466"/>
+                    </g>
+                  </svg>
+                  <span class="footer-brand-name">Word Bridge Translation</span>
+                </div>
+                <p class="footer-desc">${vi ? 'Nền tảng dịch thuật đa ngôn ngữ miễn phí 100% thuộc hệ sinh thái Word Bridge. Tối ưu cho học thuật, câu lạc bộ và cộng đồng với cam kết không lưu dữ liệu người dùng.' : '100% free multilingual translation studio in the Word Bridge ecosystem, built for accuracy and zero user data storage.'}</p>
+                <div class="footer-contact">
+                  <span>${vi ? 'Hệ sinh thái:' : 'Ecosystem:'} <a href="https://wordbridge.io.vn" target="_blank" rel="noopener noreferrer">wordbridge.io.vn</a></span>
+                  <span>${vi ? 'Hỗ trợ chính thức:' : 'Official support:'} <a href="mailto:wordbridge.education@gmail.com">wordbridge.education@gmail.com</a></span>
+                </div>
+              </div>
+              <div>
+                <h4 class="footer-col-title">${vi ? 'Công cụ dịch thuật' : 'Translation Tools'}</h4>
+                <div class="footer-links">
+                  <button type="button" class="foot-link ${state.view === 'text' ? 'active' : ''}" data-view="text">${vi ? 'Dịch văn bản' : 'Text Translation'}</button>
+                  <button type="button" class="foot-link ${state.view === 'document' ? 'active' : ''}" data-view="document">${vi ? 'Dịch tài liệu' : 'Document Translation'}</button>
+                  <button type="button" class="foot-link ${state.view === 'website' ? 'active' : ''}" data-view="website">${vi ? 'Dịch trang web' : 'Website Translation'}</button>
+                  <button type="button" class="foot-link ${state.view === 'image' ? 'active' : ''}" data-view="image">${vi ? 'Dịch hình ảnh' : 'Image Translation'}</button>
+                </div>
+              </div>
+              <div>
+                <h4 class="footer-col-title">${vi ? 'Thông tin & Hỗ trợ' : 'Info & Support'}</h4>
+                <div class="footer-links">
+                  <button type="button" class="foot-link ${state.view === 'about' ? 'active' : ''}" data-view="about">${vi ? 'Giới thiệu nền tảng' : 'About Platform'}</button>
+                  <button type="button" class="foot-link ${state.view === 'help' ? 'active' : ''}" data-view="help">${vi ? 'Trợ giúp & Câu hỏi thường gặp' : 'Help & Frequently Asked Questions'}</button>
+                  <button type="button" class="foot-link ${state.view === 'feedback' ? 'active' : ''}" data-view="feedback">${vi ? 'Gửi ý kiến phản hồi' : 'Send Feedback'}</button>
+                </div>
+              </div>
+              <div>
+                <h4 class="footer-col-title">${vi ? 'Pháp lý & Chính sách' : 'Legal & Policies'}</h4>
+                <div class="footer-links">
+                  <button type="button" class="foot-link ${state.view === 'dksd' ? 'active' : ''}" data-view="dksd">${vi ? 'Điều khoản sử dụng' : 'Terms of Use'}</button>
+                  <button type="button" class="foot-link ${state.view === 'qrt' || state.view === 'privacy' ? 'active' : ''}" data-view="qrt">${vi ? 'Quyền riêng tư' : 'Privacy Policy'}</button>
+                  <button type="button" class="foot-link ${state.view === 'xldl' ? 'active' : ''}" data-view="xldl">${vi ? 'Xử lý dữ liệu' : 'Data Processing Policy'}</button>
+                  <button type="button" class="foot-link ${state.view === 'csbm' ? 'active' : ''}" data-view="csbm">${vi ? 'Chính sách bảo mật' : 'Security Policy'}</button>
+                </div>
+              </div>
+            </div>
+            <div class="footer-bottom">
+              <span>© 2026 Dịch thuật Word Bridge · ${vi ? 'Hệ sinh thái Word Bridge · Miễn phí 100% cho cộng đồng.' : 'Word Bridge Ecosystem · 100% Free for the Community.'}</span>
+              <span class="footer-badge"><span class="footer-badge-dot"></span>${vi ? 'Không lưu dữ liệu · Xử lý trên bộ nhớ tạm' : 'Zero Data Storage · In-Memory Processing'}</span>
+            </div>
+          `;
+        }
+
+        document.getElementById('ui-lang-btn').textContent = vi ? 'Tiếng Anh' : 'Tiếng Việt';
+        const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+        document.getElementById('theme-btn').innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
+        document.getElementById('mobile-menu-btn').innerHTML = ICONS.menu;
+
+        document.querySelectorAll('[data-view]').forEach((el) => {
+          el.addEventListener('click', () => {
+            state.view = el.getAttribute('data-view');
+            state.mobileOpen = false;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+          });
+        });
+      }
+
+      function renderStudioHeader() {
+        const vi = state.uiLang === 'vi';
+        const modes = [
+          { id: 'text', icon: ICONS.text, label: vi ? 'Văn bản' : 'Text' },
+          { id: 'document', icon: ICONS.doc, label: vi ? 'Tài liệu' : 'Document' },
+          { id: 'website', icon: ICONS.web, label: vi ? 'Trang web' : 'Website' },
+          { id: 'image', icon: ICONS.img, label: vi ? 'Hình ảnh' : 'Image' }
+        ];
+        return `
+          <div class="studio-hero">
+            <div class="hero-left">
+              <div class="hero-eyebrow"><span class="pulse-dot"></span><span>${vi ? 'Không lưu dữ liệu · 20 chuyên ngành · Miễn phí 100%' : 'Zero Data Storage · 20 Domains · 100% Free'}</span></div>
+              <h1 class="hero-h1">${vi ? 'Cầu nối ngôn ngữ chuẩn chuyên ngành.' : 'Precision multilingual translation studio.'}</h1>
+              <p class="hero-desc">${vi ? 'Dịch tức thì trên bộ nhớ tạm với khóa thuật ngữ riêng và văn phong linh hoạt cho cộng đồng.' : 'Instant in-memory translation with custom glossary locking and domain-tuned tone.'}</p>
+            </div>
+            <div class="mode-switcher" role="tablist">
+              ${modes.map((m) => `<button type="button" class="mode-tab ${state.view === m.id ? 'active' : ''}" data-mode="${m.id}">${m.icon}<span>${m.label}</span></button>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTextStudio() {
+        const vi = state.uiLang === 'vi';
+        const langOpts = (selected) =>
+          LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === selected ? 'selected' : ''}>${esc(vi ? l.vi : l.en)}</option>`).join('');
+        const domainOpts = DOMAINS.map((d) => `<option value="${d.id}" ${d.id === state.domain ? 'selected' : ''}>${esc(vi ? d.vi : d.en)}</option>`).join('');
+        const styleOpts = STYLES.map((s) => `<option value="${s.id}" ${s.id === state.style ? 'selected' : ''}>${esc(vi ? s.vi : s.en)}</option>`).join('');
+
+        const lockedTerms = state.glossaryInput.split(',').map((x) => x.trim()).filter(Boolean);
+        const srcDir = state.sourceLang === 'ar' ? 'rtl' : 'ltr';
+        const tgtDir = state.targetLang === 'ar' ? 'rtl' : 'ltr';
+
+        let compareHtml = '';
+        if (state.showCompare && state.sourceText.trim() && state.translatedText.trim()) {
+          const sP = state.sourceText.trim().split(/\n+/);
+          const tP = state.translatedText.trim().split(/\n+/);
+          const n = Math.max(sP.length, tP.length);
+          let rows = '';
+          for (let i = 0; i < n; i++) {
+            rows += `<div class="compare-row"><div class="compare-cell">${esc(sP[i] || '')}</div><div class="compare-cell">${esc(tP[i] || '')}</div></div>`;
+          }
+          compareHtml = `
+            <div class="compare-panel">
+              <div class="compare-header">
+                <span>${vi ? 'Đối chiếu song song theo từng đoạn' : 'Side-by-Side Paragraph Comparison'}</span>
+                <span>${n} ${vi ? 'đoạn' : 'paragraphs'}</span>
+              </div>
+              ${rows}
+            </div>`;
+        }
+
+        document.getElementById('workspace-root').innerHTML = `
+          ${renderStudioHeader()}
+          <section class="console-shell">
+            <div class="console-bar">
+              <div class="lang-cluster">
+                <select id="src-lang" class="pill-select" aria-label="Ngôn ngữ nguồn">${langOpts(state.sourceLang)}</select>
+                <button type="button" class="swap-circle" id="swap-lang-btn" title="${vi ? 'Đảo chiều ngôn ngữ' : 'Swap languages'}">${ICONS.swap}</button>
+                <select id="tgt-lang" class="pill-select" aria-label="Ngôn ngữ đích">${langOpts(state.targetLang)}</select>
+              </div>
+              <div class="opt-cluster">
+                <select id="domain-sel" class="pill-select" aria-label="Chuyên ngành">${domainOpts}</select>
+                <select id="style-sel" class="pill-select" aria-label="Văn phong">${styleOpts}</select>
+                <button type="button" class="btn btn-sm ${state.showGlossary ? 'btn-accent' : ''}" id="toggle-glossary-btn">
+                  ${ICONS.book} <span>${vi ? 'Thuật ngữ' : 'Glossary'} (${lockedTerms.length})</span>
+                </button>
+              </div>
+            </div>
+
+            ${state.showGlossary ? `
+              <div class="glossary-ribbon">
+                <div class="glossary-row">
+                  <strong style="font-size:12.5px;color:var(--teal-glow);">${vi ? 'Khóa tên riêng / thuật ngữ (phân cách dấu phẩy):' : 'Locked terms (comma-separated):'}</strong>
+                  <input type="text" id="glossary-input" class="glossary-input" value="${esc(state.glossaryInput)}" placeholder="Word Bridge, Sky First, SFEC..." />
+                </div>
+                <div class="term-chips">
+                  ${lockedTerms.map((t) => `<span class="term-chip">${esc(t)}</span>`).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="split-grid">
+              <div class="pane pane-left">
+                <div class="pane-meta">
+                  <span>${vi ? 'Văn bản gốc' : 'Source'}</span>
+                  <span id="src-stats">${state.sourceText.length} / 15.000 · ${countWords(state.sourceText)} ${vi ? 'từ' : 'words'}</span>
+                </div>
+                <textarea id="source-textarea" class="pane-input" dir="${srcDir}" maxlength="15000" placeholder="${vi ? 'Nhập hoặc dán văn bản cần dịch tại đây...' : 'Type or paste source text here...'}">${esc(state.sourceText)}</textarea>
+                <div class="pane-footer">
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-sm" id="clear-src-btn">${ICONS.trash} ${vi ? 'Xóa' : 'Clear'}</button>
+                    <button type="button" class="btn btn-sm" id="speak-src-btn">${ICONS.speak} ${vi ? 'Nghe' : 'Listen'}</button>
+                  </div>
+                  <button type="button" class="btn btn-accent" id="run-translate-btn" ${state.translating ? 'disabled' : ''}>
+                    ${state.translating ? (vi ? 'Đang dịch...' : 'Translating...') : (vi ? 'Dịch ngay' : 'Translate Now')}
+                  </button>
+                </div>
+              </div>
+
+              <div class="pane">
+                <div class="pane-meta">
+                  <span>${vi ? 'Bản dịch' : 'Translation'}</span>
+                  <span>${state.translatedText ? `${countWords(state.translatedText)} ${vi ? 'từ' : 'words'}` : (vi ? 'Sẵn sàng' : 'Ready')}</span>
+                </div>
+                <div id="output-box" class="pane-result ${state.translatedText ? '' : 'empty'}" dir="${tgtDir}">${state.translatedText ? esc(state.translatedText) : (vi ? 'Bản dịch sẽ hiển thị sắc nét tại đây...' : 'Your translation will appear here...')}</div>
+                <div class="pane-footer">
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-sm" id="copy-out-btn">${ICONS.copy} ${vi ? 'Sao chép' : 'Copy'}</button>
+                    <button type="button" class="btn btn-sm" id="speak-out-btn">${ICONS.speak} ${vi ? 'Nghe' : 'Listen'}</button>
+                    <button type="button" class="btn btn-sm" id="download-out-btn">${ICONS.download} ${vi ? 'Tải văn bản' : 'Download Text'}</button>
+                  </div>
+                  <button type="button" class="btn btn-sm ${state.showCompare ? 'btn-accent' : ''}" id="toggle-compare-btn">
+                    ${ICONS.split} ${vi ? 'Đối chiếu' : 'Compare'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          ${compareHtml}
+        `;
+
+        bindModeTabs();
+        document.getElementById('src-lang').addEventListener('change', (e) => { state.sourceLang = e.target.value; });
+        document.getElementById('tgt-lang').addEventListener('change', (e) => { state.targetLang = e.target.value; });
+        document.getElementById('domain-sel').addEventListener('change', (e) => { state.domain = e.target.value; });
+        document.getElementById('style-sel').addEventListener('change', (e) => { state.style = e.target.value; });
+
+        document.getElementById('swap-lang-btn').addEventListener('click', () => {
+          const tL = state.sourceLang; state.sourceLang = state.targetLang; state.targetLang = tL;
+          if (state.translatedText) { const tT = state.sourceText; state.sourceText = state.translatedText; state.translatedText = tT; }
+          renderTextStudio();
+        });
+        document.getElementById('toggle-glossary-btn').addEventListener('click', () => {
+          state.showGlossary = !state.showGlossary;
+          renderTextStudio();
+        });
+        const gIn = document.getElementById('glossary-input');
+        if (gIn) gIn.addEventListener('input', (e) => { state.glossaryInput = e.target.value; });
+
+        document.getElementById('source-textarea').addEventListener('input', (e) => {
+          state.sourceText = e.target.value;
+          document.getElementById('src-stats').textContent = `${state.sourceText.length} / 15.000 · ${countWords(state.sourceText)} ${vi ? 'từ' : 'words'}`;
+        });
+        document.getElementById('clear-src-btn').addEventListener('click', () => { state.sourceText = ''; state.translatedText = ''; renderTextStudio(); });
+        document.getElementById('speak-src-btn').addEventListener('click', () => speakText(state.sourceText, state.sourceLang));
+        document.getElementById('speak-out-btn').addEventListener('click', () => speakText(state.translatedText, state.targetLang));
+        document.getElementById('copy-out-btn').addEventListener('click', () => copyText(state.translatedText));
+        document.getElementById('download-out-btn').addEventListener('click', () => {
+          if (!state.translatedText) return toast(vi ? 'Chưa có bản dịch để tải về.' : 'Nothing to export.', 'err');
+          downloadTxt(`wordbridge-${state.targetLang}.txt`, state.translatedText);
+        });
+        document.getElementById('toggle-compare-btn').addEventListener('click', () => { state.showCompare = !state.showCompare; renderTextStudio(); });
+        document.getElementById('run-translate-btn').addEventListener('click', executeTextTranslate);
+      }
+
+      async function executeTextTranslate() {
+        const vi = state.uiLang === 'vi';
+        if (!state.sourceText.trim()) return toast(vi ? 'Vui lòng nhập văn bản cần dịch.' : 'Please enter source text.', 'err');
+        state.translating = true;
+        renderTextStudio();
+        try {
+          state.translatedText = await runTranslation(state.sourceText, state.sourceLang, state.targetLang);
+          toast(vi ? 'Đã dịch xong (không lưu dữ liệu).' : 'Translated (zero data stored).', 'ok');
+        } catch (_) {
+          toast(vi ? 'Kết nối dịch trực tuyến tạm gián đoạn, vui lòng thử lại.' : 'Translation timed out, please retry.', 'err');
+        } finally {
+          state.translating = false;
+          renderTextStudio();
+        }
+      }
+
+      function renderDocumentStudio() {
+        const vi = state.uiLang === 'vi';
+        const langOpts = (selected) =>
+          LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === selected ? 'selected' : ''}>${esc(vi ? l.vi : l.en)}</option>`).join('');
+        document.getElementById('workspace-root').innerHTML = `
+          ${renderStudioHeader()}
+          <section class="console-shell console-pad">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px;">
+              <div>
+                <h2 style="margin:0;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch tài liệu trực tiếp trên bộ nhớ tạm' : 'In-Memory Document Translation'}</h2>
+                <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${vi ? 'Đọc và dịch ngay TXT, CSV, MD; bản triển khai chính thức hỗ trợ thêm PDF, DOCX, PPTX, XLSX tới 50 MB.' : 'Translates TXT, CSV, MD immediately here; production extends to PDF, DOCX, PPTX, XLSX up to 50 MB.'}</p>
+              </div>
+              <div class="btn-group">
+                <select id="doc-src" class="pill-select">${langOpts(state.sourceLang)}</select>
+                <select id="doc-tgt" class="pill-select">${langOpts(state.targetLang)}</select>
+              </div>
+            </div>
+
+            <label class="dropzone" for="doc-file-input">
+              <div class="dropzone-icon">${ICONS.upload}</div>
+              <strong style="font-size:15px;">${state.docFileName ? esc(state.docFileName) : (vi ? 'Chọn hoặc kéo thả tệp tài liệu văn bản chuẩn' : 'Drop or choose a plain text document')}</strong>
+              <p style="margin:6px 0 0;font-size:12.5px;color:var(--text-dim);">${vi ? 'Hoàn toàn trên bộ nhớ tạm trình duyệt — không ghi ổ đĩa.' : 'Processed strictly in browser memory.'}</p>
+              <input type="file" id="doc-file-input" class="hidden" accept=".txt,.csv,.md,text/plain,text/csv" />
+            </label>
+
+            ${state.docSourceText ? `
+              <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:13px;color:var(--teal-glow);">${countWords(state.docSourceText)} ${vi ? 'từ đã nạp' : 'words loaded'}</span>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-accent" id="btn-doc-translate">${vi ? 'Dịch tài liệu ngay' : 'Translate Document'}</button>
+                  ${state.docTranslatedText ? `<button type="button" class="btn" id="btn-doc-download">${ICONS.download} ${vi ? 'Tải bản dịch' : 'Download'}</button>` : ''}
+                </div>
+              </div>
+              <div class="split-grid" style="margin-top:14px;border:1px solid var(--border);border-radius:14px;min-height:240px;">
+                <div class="pane pane-left"><div class="pane-result" style="font-size:15.5px;">${esc(state.docSourceText.slice(0, 4000))}</div></div>
+                <div class="pane"><div class="pane-result ${state.docTranslatedText ? '' : 'empty'}" style="font-size:15.5px;">${state.docTranslatedText ? esc(state.docTranslatedText) : (vi ? 'Nhấn "Dịch tài liệu ngay" để xử lý...' : 'Click "Translate Document" to begin...')}</div></div>
+              </div>
+            ` : ''}
+          </section>
+        `;
+        bindModeTabs();
+        document.getElementById('doc-src').addEventListener('change', (e) => { state.sourceLang = e.target.value; });
+        document.getElementById('doc-tgt').addEventListener('change', (e) => { state.targetLang = e.target.value; });
+        document.getElementById('doc-file-input').addEventListener('change', (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          state.docFileName = f.name;
+          const r = new FileReader();
+          r.onload = () => { state.docSourceText = String(r.result || '').slice(0, 12000); state.docTranslatedText = ''; renderDocumentStudio(); };
+          r.readAsText(f);
+        });
+        const trBtn = document.getElementById('btn-doc-translate');
+        if (trBtn) {
+          trBtn.addEventListener('click', async () => {
+            trBtn.disabled = true; trBtn.textContent = vi ? 'Đang dịch...' : 'Translating...';
+            try {
+              state.docTranslatedText = await runTranslation(state.docSourceText, state.sourceLang, state.targetLang);
+              toast(vi ? 'Đã dịch tài liệu xong.' : 'Document translated.', 'ok');
+            } catch (_) { toast(vi ? 'Không thể dịch lúc này.' : 'Translation failed.', 'err'); }
+            renderDocumentStudio();
+          });
+        }
+        const dlBtn = document.getElementById('btn-doc-download');
+        if (dlBtn) dlBtn.addEventListener('click', () => downloadTxt(`translated-${state.docFileName || 'document.txt'}`, state.docTranslatedText));
+      }
+
+      function renderWebsiteStudio() {
+        const vi = state.uiLang === 'vi';
+        document.getElementById('workspace-root').innerHTML = `
+          ${renderStudioHeader()}
+          <section class="console-shell console-pad">
+            <h2 style="margin:0 0 6px;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch trang web an toàn theo URL' : 'Safe Website Translation by URL'}</h2>
+            <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${vi ? 'Tự động chặn địa chỉ mạng nội bộ, làm sạch mã độc hại và hiển thị kết quả trong khung cô lập.' : 'Blocks internal hosts, sanitizes active scripts, and isolates output safely.'}</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <input type="url" id="web-url-input" class="form-input" style="flex:1;min-width:240px;" value="${esc(state.webUrl)}" placeholder="https://example.org/article" />
+              <button type="button" class="btn btn-accent" id="btn-web-check">${ICONS.web} ${vi ? 'Kiểm tra an toàn & Chuẩn bị dịch' : 'Validate & Prepare'}</button>
+            </div>
+            ${state.webError ? `<p style="color:var(--danger);font-size:13px;margin:12px 0 0;font-weight:600;">${esc(state.webError)}</p>` : ''}
+            ${state.webPreviewDone ? `
+              <div class="sub-card" style="margin-top:18px;border-color:var(--success);">
+                <h3 style="color:var(--success);">${vi ? 'Địa chỉ đạt chuẩn an toàn' : 'URL Cleared Safety Validation'}</h3>
+                <p>${vi ? `Đường dẫn ${esc(state.webUrl)} hợp lệ và sẵn sàng dịch toàn trang trên bản máy chủ triển khai chính thức.` : `${esc(state.webUrl)} passed public-host verification and is ready for full-page translation in production.`}</p>
+              </div>` : ''}
+          </section>
+        `;
+        bindModeTabs();
+        document.getElementById('btn-web-check').addEventListener('click', () => {
+          const val = document.getElementById('web-url-input').value.trim();
+          state.webUrl = val; state.webError = ''; state.webPreviewDone = false;
+          try {
+            const u = new URL(val); const h = u.hostname.toLowerCase();
+            if (!['https:', 'http:'].includes(u.protocol)) throw new Error();
+            if (h === 'localhost' || h.startsWith('127.') || h.startsWith('10.') || h.startsWith('192.168.') || h.endsWith('.local')) {
+              state.webError = vi ? 'Đã chặn: Không cho phép truy cập địa chỉ mạng nội bộ.' : 'Blocked: Internal hosts are not permitted.';
+            } else state.webPreviewDone = true;
+          } catch (_) { state.webError = vi ? 'Vui lòng nhập đường dẫn hợp lệ bắt đầu bằng https://' : 'Enter a valid https:// URL.'; }
+          renderWebsiteStudio();
+        });
+      }
+
+      function renderImageStudio() {
+        const vi = state.uiLang === 'vi';
+        document.getElementById('workspace-root').innerHTML = `
+          ${renderStudioHeader()}
+          <section class="console-shell console-pad">
+            <h2 style="margin:0 0 6px;font-family:var(--font-serif);font-size:24px;">${vi ? 'Dịch văn bản từ hình ảnh' : 'Translate Text from Images'}</h2>
+            <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-muted);">${vi ? 'Hỗ trợ định dạng ảnh tĩnh phổ biến tới 10 megabyte. Ảnh chỉ nạp trên bộ nhớ tạm và không lưu lại.' : 'Supports standard static images up to 10 megabytes with strict in-memory processing.'}</p>
+            <label class="dropzone" for="img-file-input">
+              <div class="dropzone-icon">${ICONS.img}</div>
+              <strong style="font-size:15px;">${state.imgFileName ? esc(state.imgFileName) : (vi ? 'Chọn ảnh tài liệu, biển báo hoặc chụp màn hình' : 'Choose a document photo, sign, or screenshot')}</strong>
+              <input type="file" id="img-file-input" class="hidden" accept="image/png,image/jpeg,image/webp" />
+            </label>
+            ${state.imgPreviewUrl ? `
+              <div class="grid-2" style="margin-top:20px;align-items:start;">
+                <div class="sub-card" style="text-align:center;"><img src="${state.imgPreviewUrl}" alt="Preview" style="max-height:280px;max-width:100%;border-radius:10px;margin:0 auto;" /></div>
+                <div class="sub-card">
+                  <h3 style="color:var(--teal-glow);">${vi ? 'Ảnh đã sẵn sàng nhận diện & dịch' : 'Image Ready for Extraction & Translation'}</h3>
+                  <p>${vi ? 'Ảnh đã kiểm tra định dạng hợp lệ trên bộ nhớ tạm. Khi xuất bản ZIP chính thức, mô hình thị giác sẽ đọc chữ trực tiếp và trả bản dịch ngay trong một bước.' : 'Validated cleanly in memory. In the production package, Vision extracts and translates the image in a single pass.'}</p>
+                </div>
+              </div>` : ''}
+          </section>
+        `;
+        bindModeTabs();
+        document.getElementById('img-file-input').addEventListener('change', (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          if (f.size > 10 * 1024 * 1024) return toast(vi ? 'Ảnh vượt quá giới hạn 10 megabyte.' : 'Exceeds 10 megabytes.', 'err');
+          state.imgFileName = f.name;
+          const r = new FileReader();
+          r.onload = () => { state.imgPreviewUrl = String(r.result || ''); renderImageStudio(); };
+          r.readAsDataURL(f);
+        });
+      }
+
+      function renderAbout() {
+        const vi = state.uiLang === 'vi';
+        document.getElementById('workspace-root').innerHTML = `
+          <article class="editorial-card">
+            <h1>${vi ? 'Giới thiệu Dịch thuật Word Bridge' : 'About Word Bridge Translation'}</h1>
+            <p>${vi ? 'Dịch thuật Word Bridge là nền tảng dịch đa ngôn ngữ miễn phí 100% thuộc hệ sinh thái Word Bridge, thiết kế tinh gọn, sang trọng và tập trung tuyệt đối vào độ chuẩn xác thuật ngữ chuyên ngành cùng cam kết không lưu dữ liệu người dùng.' : 'Word Bridge Translation is a 100% free multilingual translation studio within the Word Bridge ecosystem, crafted for domain precision, calm focus, and zero user data retention.'}</p>
+            <div class="grid-2" style="margin-top:20px;">
+              <div class="sub-card"><h3>${vi ? '1. Dịch văn bản & 20 chuyên ngành' : '1. Text & 20 Domains'}</h3><p>${vi ? 'Khóa thuật ngữ riêng theo câu lạc bộ và tổ chức, kết hợp điều chỉnh văn phong linh hoạt.' : 'Custom glossary locking paired with flexible tone profiles.'}</p></div>
+              <div class="sub-card"><h3>${vi ? '2. Dịch tài liệu & đối chiếu' : '2. Documents & Diff'}</h3><p>${vi ? 'Dịch trực tiếp trên bộ nhớ tạm, đối chiếu từng đoạn song song và xuất tệp sạch.' : 'In-memory document translation with side-by-side paragraph review.'}</p></div>
+              <div class="sub-card"><h3>${vi ? '3. Dịch trang web & hình ảnh' : '3. Safe Web & Images'}</h3><p>${vi ? 'Chống truy cập mạng nội bộ, cô lập khung hiển thị và xử lý ảnh không ghi đĩa.' : 'Public-host validation, isolated viewing, and transient image handling.'}</p></div>
+              <div class="sub-card"><h3>${vi ? '4. Zero User Data Storage' : '4. Zero User Data Storage'}</h3><p>${vi ? 'Không tài khoản bắt buộc, không quảng cáo, không lưu lịch sử hay tệp tải lên.' : 'No forced login, no ads, and zero saved translation history.'}</p></div>
+            </div>
+          </article>`;
+      }
+
+      function renderHelp() {
+        const vi = state.uiLang === 'vi';
+        const q = state.faqQuery.trim().toLowerCase();
+        const items = FAQS.filter((f) => !q || `${f.q_vi} ${f.q_en} ${f.a_vi} ${f.a_en}`.toLowerCase().includes(q));
+        document.getElementById('workspace-root').innerHTML = `
+          <article class="editorial-card">
+            <h1>${vi ? 'Trợ giúp & Câu hỏi thường gặp' : 'Help & FAQ'}</h1>
+            <div class="form-group" style="margin:18px 0 22px;">
+              <input type="search" id="faq-search" class="form-input" value="${esc(state.faqQuery)}" placeholder="${vi ? 'Tìm kiếm nhanh câu hỏi...' : 'Search FAQ...'}" />
+            </div>
+            ${items.map((f, idx) => `
+              <div class="faq-item">
+                <button type="button" class="faq-btn" data-faq="${idx}">
+                  <span>${esc(vi ? f.q_vi : f.q_en)}</span>
+                  <span style="color:var(--teal-glow);">${state.openFaq === idx ? '−' : '+'}</span>
+                </button>
+                ${state.openFaq === idx ? `<div class="faq-body">${esc(vi ? f.a_vi : f.a_en)}</div>` : ''}
+              </div>`).join('')}
+          </article>`;
+        document.getElementById('faq-search').addEventListener('input', (e) => {
+          state.faqQuery = e.target.value; renderHelp();
+          const el = document.getElementById('faq-search'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+        });
+        document.querySelectorAll('[data-faq]').forEach((b) => {
+          b.addEventListener('click', () => { const i = Number(b.getAttribute('data-faq')); state.openFaq = state.openFaq === i ? -1 : i; renderHelp(); });
+        });
+      }
+
+      function renderLegalPage(docKey) {
+        const vi = state.uiLang === 'vi';
+        const key = LEGAL_DOCS[docKey] ? docKey : 'qrt';
+        const doc = LEGAL_DOCS[key];
+        const allKeys = ['dksd', 'qrt', 'xldl', 'csbm'];
+        const fullText = doc.title_vi + ' ' + doc.sections.map((s) => s[0] + ' ' + s[1].join(' ')).join(' ');
+        const wordCount = fullText.trim().split(/\s+/).length;
+
+        document.getElementById('workspace-root').innerHTML = `
+          <article class="editorial-card">
+            <nav class="legal-switcher" aria-label="${vi ? 'Danh mục văn bản pháp lý' : 'Legal documents'}">
+              ${allKeys.map((k) => {
+                const item = LEGAL_DOCS[k];
+                return `<button type="button" class="legal-tab ${k === key ? 'active' : ''}" data-legal="${k}">${esc(vi ? item.short_vi : item.short_en)}</button>`;
+              }).join('')}
+            </nav>
+            <h1>${esc(vi ? doc.title_vi : doc.title_en)}</h1>
+            <div class="legal-meta">
+                            <span>${vi ? 'Hiệu lực từ:' : 'Effective:'} <strong>${esc(doc.updated)}</strong></span>
+              <span><strong>${esc(doc.version)}</strong></span>
+              <span>${vi ? 'Dung lượng:' : 'Length:'} <strong>${wordCount.toLocaleString('vi-VN')} ${vi ? 'từ' : 'words'}</strong></span>
+              <span>${vi ? 'Liên hệ:' : 'Contact:'} <strong>wordbridge.education@gmail.com</strong></span>
+            </div>
+            ${doc.sections.map(([heading, paragraphs]) => `
+              <h2>${esc(heading)}</h2>
+              ${paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}
+            `).join('')}
+          </article>`;
+
+        document.querySelectorAll('[data-legal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.view = btn.getAttribute('data-legal');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+          });
+        });
+      }
+
+      function renderFeedback() {
+        const vi = state.uiLang === 'vi';
+        const types = vi
+          ? ['Báo lỗi dịch thuật', 'Đề xuất thuật ngữ chuyên ngành', 'Góp ý giao diện', 'Báo lỗi dịch tài liệu', 'Báo lỗi dịch hình ảnh', 'Đề xuất tính năng mới', 'Hợp tác cộng đồng và câu lạc bộ', 'Khác']
+          : ['Translation Quality', 'Domain Glossary', 'UI Feedback', 'Document Issue', 'Image Issue', 'Feature Request', 'Community Partnership', 'Other'];
+        document.getElementById('workspace-root').innerHTML = `
+          <article class="editorial-card">
+            <h1>${vi ? 'Gửi ý kiến phản hồi' : 'Send Feedback'}</h1>
+            <p>${vi ? 'Phản hồi được chuyển trực tiếp tới wordbridge.education@gmail.com kèm thư xác nhận có logo chính thức của Word Bridge.' : 'Feedback routes directly to wordbridge.education@gmail.com with a branded Word Bridge confirmation email.'}</p>
+            <form id="fb-form" style="margin-top:18px;">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label" for="fb-type">${vi ? 'Loại phản hồi' : 'Category'}</label><select id="fb-type" class="form-input">${types.map((t) => `<option>${esc(t)}</option>`).join('')}</select></div>
+                <div class="form-group"><label class="form-label" for="fb-email">${vi ? 'Email của bạn' : 'Your Email'}</label><input id="fb-email" type="email" class="form-input" required placeholder="ban@example.com" /></div>
+              </div>
+              <div class="form-group"><label class="form-label" for="fb-title">${vi ? 'Tiêu đề' : 'Subject'}</label><input id="fb-title" type="text" class="form-input" required maxlength="140" /></div>
+              <div class="form-group"><label class="form-label" for="fb-body">${vi ? 'Nội dung chi tiết' : 'Message'}</label><textarea id="fb-body" class="form-input" rows="5" required minlength="10"></textarea></div>
+              <button type="submit" class="btn btn-accent">${ICONS.send} ${vi ? 'Gửi phản hồi' : 'Submit Feedback'}</button>
+            </form>
+          </article>`;
+        document.getElementById('fb-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = e.target.querySelector('button[type="submit"]');
+          if (btn) btn.disabled = true;
+          try {
+            const res = await fetch('/api/feedback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                category: document.getElementById('fb-type').value,
+                email: document.getElementById('fb-email').value.trim(),
+                subject: document.getElementById('fb-title').value.trim(),
+                message: document.getElementById('fb-body').value.trim()
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Failed');
+            toast(vi ? 'Đã gửi phản hồi thành công tới hộp thư hỗ trợ!' : 'Feedback submitted successfully!', 'ok');
+            e.target.reset();
+          } catch (err) {
+            toast(vi ? 'Không thể gửi phản hồi lúc này. Vui lòng thử lại sau.' : 'Unable to submit feedback right now.', 'err');
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+
+      function bindModeTabs() {
+        document.querySelectorAll('[data-mode]').forEach((b) => {
+          b.addEventListener('click', () => { state.view = b.getAttribute('data-mode'); renderAll(); });
+        });
+      }
+
+      function renderAll() {
+        renderChrome();
+        switch (state.view) {
+          case 'document': renderDocumentStudio(); break;
+          case 'website': renderWebsiteStudio(); break;
+          case 'image': renderImageStudio(); break;
+          case 'about': renderAbout(); break;
+          case 'help': renderHelp(); break;
+          case 'dksd': renderLegalPage('dksd'); break;
+          case 'qrt':
+          case 'privacy': renderLegalPage('qrt'); break;
+          case 'xldl': renderLegalPage('xldl'); break;
+          case 'csbm': renderLegalPage('csbm'); break;
+          case 'feedback': renderFeedback(); break;
+          default: renderTextStudio(); break;
+        }
+      }
+
+      document.getElementById('brand-home-btn').addEventListener('click', () => { state.view = 'text'; renderAll(); });
+      document.getElementById('ui-lang-btn').addEventListener('click', () => { state.uiLang = state.uiLang === 'vi' ? 'en' : 'vi'; renderAll(); });
+      document.getElementById('theme-btn').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+        renderChrome();
+      });
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => { state.mobileOpen = !state.mobileOpen; renderChrome(); });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

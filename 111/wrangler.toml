@@ -1,30 +1,25 @@
 name = "dich"
 main = "src/worker.js"
-compatibility_date = "2026-11-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_date = "2025-12-01"
 workers_dev = true
 
-routes = [
-  { pattern = "dichthuat.wordbridge.io.vn/*", zone_name = "wordbridge.io.vn" }
-]
-
-[vars]
-APP_NAME = "Dịch thuật Word Bridge"
-APP_NAME_EN = "Word Bridge Translation"
-SERVICE_CODE = "Trans"
-PUBLIC_DOMAIN = "https://dichthuat.wordbridge.io.vn"
-ECOSYSTEM_DOMAIN = "https://wordbridge.io.vn"
-OFFICIAL_SUPPORT_EMAIL = "wordbridge.education@gmail.com"
-ZERO_USER_DATA_STORAGE = "true"
-MAX_TEXT_LENGTH = "15000"
-MAX_DOCUMENT_BYTES = "52428800"
-MAX_IMAGE_BYTES = "10485760"
-MAX_DOCUMENT_PAGES = "50"
-REQUEST_TIMEOUT = "20000"
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
 
 [ai]
 binding = "AI"
 
+[[routes]]
+pattern = "dichthuat.wordbridge.io.vn/*"
+zone_name = "wordbridge.io.vn"
+
 [[send_email]]
 name = "SEND_EMAIL"
 destination_address = "wordbridge.education@gmail.com"
+
+[vars]
+SUPPORT_EMAIL = "wordbridge.education@gmail.com"
+ECOSYSTEM_URL = "https://wordbridge.io.vn"
