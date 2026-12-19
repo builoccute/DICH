@@ -36,6 +36,7 @@ export function renderErrorPage(statusCode = 500) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>${code} — ${info.title} | Dịch thuật Word Bridge</title>
   <style>
     * { box-sizing: border-box; }

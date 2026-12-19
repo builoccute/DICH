@@ -5,7 +5,10 @@ import { resolve } from 'node:path';
 const requiredFiles = [
   'package.json',
   'wrangler.toml',
+  'package-lock.json',
   'public/index.html',
+  'public/favicon.svg',
+  'public/assets/logo.jpg',
   'src/worker.js',
   'src/services/ai-translator.js',
   'src/services/document-service.js',

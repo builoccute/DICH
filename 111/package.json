@@ -3,14 +3,13 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Dich thuat Word Bridge — Nen tang dich thuat da ngon ngu mien phi, khong luu du lieu nguoi dung.",
+  "description": "Dich thuat Word Bridge \u2014 Nen tang dich thuat da ngon ngu mien phi, khong luu du lieu nguoi dung.",
   "scripts": {
     "build": "node scripts/verify-build.mjs",
     "check": "node scripts/verify-build.mjs",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
   },
-  "devDependencies": {
-    "wrangler": "^4.0.0"
-  }
+  "dependencies": {},
+  "devDependencies": {}
 }
